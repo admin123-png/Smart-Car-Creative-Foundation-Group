@@ -1,0 +1,28 @@
+C51 COMPILER V9.60.0.0   YL_ADC                                                            07/25/2026 10:04:02 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_ADC
+OBJECT MODULE PLACED IN .\Objects\yl_adc.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_adc.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.
+                    -\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_adc.
+                    -lst) TABS(2) OBJECT(.\Objects\yl_adc.obj)
+
+line level    source
+
+   1          #include "yl_adc.h"
+   2          
+   3          /* adc APIÔÚyl_adc.hÖÐ */
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

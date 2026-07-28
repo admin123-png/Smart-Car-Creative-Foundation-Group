@@ -1,0 +1,156 @@
+C51 COMPILER V9.60.0.0   YL_TIMER                                                          07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_TIMER
+OBJECT MODULE PLACED IN .\Objects\yl_timer.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_timer.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H
+                    -;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_ti
+                    -mer.lst) TABS(2) OBJECT(.\Objects\yl_timer.obj)
+
+line level    source
+
+   1          #include "yl_timer.h"
+   2          
+   3          
+   4          
+   5          /* 定时器API函数 在 yl_timer.h 中 */
+   6          
+   7          
+   8          
+   9          /* 当TIMER0 用作时基时 存放时间片数用 */
+  10          volatile uint32_t xdata s_timerCounter = 0;
+  11          
+  12          
+  13          
+  14          /**
+  15            * @brief    TIMER0 当作系统时基  初始化后可以使用精确延时和程序计时器功能函数
+  16            *
+  17            * @param    无 
+  18            *
+  19            * @return   无
+  20            *
+  21            * @note     当使用TIMER0_GetUs(); TIMER0_GetMs(); 函数时 必须先进行初始化  注意时钟必须24Mhz
+  22            *
+  23            * @see      TIMER0_InitSys();   
+  24            *
+  25            */
+  26          void TIMER0_InitSys(void)
+  27          {
+  28   1        TIMER0_Init(1000);
+  29   1        
+  30   1        s_timerCounter = 0;
+  31   1      }
+  32          
+  33          
+  34          /**
+  35            * @brief    TIMER0 当作系统时基时  获取当前时间 us
+  36            *
+  37            * @param    无 
+  38            *
+  39            * @return   当前 us数
+  40            *
+  41            * @note     当使用TIMER0_GetUs(); 函数时 必须先进行初始化  注意时钟必须24Mhz
+  42            *
+  43            * @see      uint32_t sysTick = TIMER0_GetUs();   
+  44            *
+  45            */
+  46          uint32_t TIMER0_GetUs(void)
+  47          {
+  48   1        volatile uint16_t xdata value = 0;
+  49   1        volatile uint8_t xdata timer0L = 0;
+  50   1        do
+  51   1        {
+  52   2          value    = TH0;
+  53   2          timer0L  = TL0;
+C51 COMPILER V9.60.0.0   YL_TIMER                                                          07/25/2026 09:46:30 PAGE 2   
+
+  54   2        }while(value != TH0);
+  55   1        value = value << 8 | timer0L;
+  56   1      
+  57   1        return (uint32_t)((s_timerCounter*1000) + ((value - 63536) >> 1));
+  58   1      }
+  59          
+  60          
+  61          /**
+  62            * @brief    TIMER0 当作系统时基时  获取当前时间 ms
+  63            *
+  64            * @param    无 
+  65            *
+  66            * @return   当前 ms数
+  67            *
+  68            * @note     当使用TIMER0_GetMs(); 函数时 必须先进行初始化  注意时钟必须24Mhz
+  69            *
+  70            * @see      uint32_t sysTick = TIMER0_GetMs();   
+  71            *
+  72            */
+  73          uint32_t TIMER0_GetMs(void)
+  74          {
+  75   1        volatile uint16_t xdata value = 0;
+  76   1        volatile uint8_t xdata timer0L = 0;
+  77   1        do
+  78   1        {
+  79   2          value    = TH0;
+  80   2          timer0L  = TL0;
+  81   2        }while(value != TH0);
+  82   1        value = value << 8 | timer0L;
+  83   1        
+  84   1        return (uint32_t)(s_timerCounter);
+  85   1      }
+  86          
+  87          
+  88          /**
+  89            * @brief    TIMER0 当作系统时基时  延时函数 us
+  90            *
+  91            * @param    延时时间 us 
+  92            *
+  93            * @return   无
+  94            *
+  95            * @note     当使用TIMER0_DelayUs(); 函数时 必须先进行初始化  注意时钟必须24Mhz
+  96            *
+  97            * @see      TIMER0_DelayUs(1000);   
+  98            *
+  99            */
+ 100          void TIMER0_DelayUs(uint32_t us)
+ 101          {
+ 102   1        volatile uint32_t xdata sysTick = 0;
+ 103   1        sysTick = TIMER0_GetUs(); 
+ 104   1        
+ 105   1        while((TIMER0_GetUs() - sysTick) <= us);
+ 106   1      }
+ 107          
+ 108          
+ 109          /**
+ 110            * @brief    TIMER0 当作系统时基时  延时函数 ms
+ 111            *
+ 112            * @param    延时时间 ms 
+ 113            *
+ 114            * @return   无
+ 115            *
+C51 COMPILER V9.60.0.0   YL_TIMER                                                          07/25/2026 09:46:30 PAGE 3   
+
+ 116            * @note     当使用TIMER0_DelayMs(); 函数时 必须先进行初始化  注意时钟必须24Mhz
+ 117            *
+ 118            * @see      TIMER0_DelayMs(1000);   
+ 119            *
+ 120            */
+ 121          void TIMER0_DelayMs(uint32_t ms)
+ 122          {
+ 123   1        while(ms--)
+ 124   1        {
+ 125   2          TIMER0_DelayUs(1000);
+ 126   2        }
+ 127   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    304    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =      4      18
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

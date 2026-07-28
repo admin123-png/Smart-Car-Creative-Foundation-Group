@@ -1,0 +1,112 @@
+C51 COMPILER V9.60.0.0   TEST_9AX                                                          07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_9AX
+OBJECT MODULE PLACED IN .\Objects\test_9ax.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_9ax.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.\
+                    -STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_9ax
+                    -.lst) TABS(2) OBJECT(.\Objects\test_9ax.obj)
+
+line level    source
+
+   1          #include "test_9ax.h"
+   2          #include "yl_9ax.h"
+   3          #include "yl_uart.h"
+   4          #include "yl_softiic.h"
+   5          #include "yl_led.h"
+   6          #include "yl_oled.h"
+   7          
+   8          
+   9          /* 声明外部延时函数 */
+  10          extern void delayms(uint16_t ms);
+  11          
+  12          
+  13            
+  14          /**
+  15            * @brief    读取9轴原始数据 测试
+  16            *
+  17            * @param    
+  18            *
+  19            * @return   
+  20            *
+  21            * @note     
+  22            *
+  23            * @example  
+  24            *
+  25            */
+  26          void Test_9AX()
+  27          {
+  28   1        char  xdata txt[30];
+  29   1        int  xdata aacx,aacy,aacz;           //加速度传感器原始数据
+  30   1        int  xdata gyrox,gyroy,gyroz;        //陀螺仪原始数据
+  31   1        int  xdata magx, magy, magz;         //地磁计原始数据
+  32   1        
+  33   1          OLED_Init();                          //LCD初始化
+  34   1          OLED_CLS();                           //LCD清屏
+  35   1        IIC_Init(); 
+  36   1        UART1_InitTimer1P30P31(115200);      //初始化串口
+  37   1        OLED_P8x16Str(15,0,"yl 9AX Test"); 
+  38   1          printf("\r\nyl 9AX Test\n");
+  39   1        
+  40   1        if(yl9AX_Init())
+  41   1          {
+  42   2              OLED_P8x16Str(0,2,"9AX Test Fail");
+  43   2              while(1);
+  44   2          }
+  45   1        
+  46   1        while(1)
+  47   1          {
+  48   2      
+  49   2              FX_8700_GetACCRaw(&aacx,&aacy,&aacz);   //得到加速度传感器数据  
+  50   2              FX_8700_GetMAGRaw(&magx, &magy, &magz);
+  51   2              FX_21002_GetRaw(&gyrox, &gyroy, &gyroz);
+  52   2          
+  53   2              sprintf((char*)txt,"ax:%06d",aacx);
+C51 COMPILER V9.60.0.0   TEST_9AX                                                          07/25/2026 09:46:30 PAGE 2   
+
+  54   2              OLED_P6x8Str(0,2,txt);
+  55   2              sprintf((char*)txt,"ay:%06d",aacy);
+  56   2              OLED_P6x8Str(0,3,txt);
+  57   2              sprintf((char*)txt,"az:%06d",aacz);
+  58   2              OLED_P6x8Str(0,4,txt);
+  59   2              sprintf((char*)txt,"gx:%06d",gyrox);
+  60   2              OLED_P6x8Str(0,5,txt);
+  61   2              sprintf((char*)txt,"gy:%06d",gyroy);
+  62   2              OLED_P6x8Str(0,6,txt);
+  63   2              sprintf((char*)txt,"gz:%06d",gyroz);
+  64   2              OLED_P6x8Str(0,7,txt);
+  65   2              sprintf((char*)txt,"MX:%5d ",magx);  
+  66   2              OLED_P6x8Str(60,5,txt);
+  67   2              sprintf((char*)txt,"MY:%5d ",magy);
+  68   2              OLED_P6x8Str(60,6,txt); 
+  69   2              sprintf((char*)txt,"MZ:%5d ",magz); 
+  70   2              OLED_P6x8Str(60,7,txt);
+  71   2      
+  72   2              printf("\r\nAX: %d  ",aacx); 
+  73   2              printf("\r\nAY: %d  ",aacy);
+  74   2              printf("\r\nAZ: %d  ",aacz); 
+  75   2              printf("\r\nGX: %d  ",gyrox);
+  76   2              printf("\r\nGY: %d  ",gyroy); 
+  77   2              printf("\r\nGZ: %d  ",gyroz);
+  78   2              printf("\r\nMX: %d  ",magx);
+  79   2              printf("\r\nMY: %d  ",magy); 
+  80   2              printf("\r\nMZ: %d  ",magz);
+  81   2              delayms(100);
+  82   2              printf("\r\n*********************\r\n");
+  83   2          }
+  84   1        
+  85   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    874    ----
+   CONSTANT SIZE    =    238    ----
+   XDATA SIZE       =   ----      48
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

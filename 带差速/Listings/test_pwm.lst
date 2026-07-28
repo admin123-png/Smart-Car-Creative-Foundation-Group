@@ -1,0 +1,165 @@
+C51 COMPILER V9.60.0.0   TEST_PWM                                                          07/25/2026 09:46:31 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_PWM
+OBJECT MODULE PLACED IN .\Objects\test_pwm.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_pwm.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.\
+                    -STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_pwm
+                    -.lst) TABS(2) OBJECT(.\Objects\test_pwm.obj)
+
+line level    source
+
+   1          #include "test_pwm.h"
+   2          #include "yl_pwm.h"
+   3          
+   4          /* 不精确延时 */
+   5          extern void delayms(uint32_t ms);
+   6          
+   7          #if (STC8A == 1)
+              
+              /**
+                * @brief    测试STC8A 母板 PWM  接口 
+                *
+                * @param    无
+                *
+                * @return   无
+                *
+                * @note      
+                *
+                * @see      
+                *
+                */
+              void Test_PWM(void)
+              {
+                char xdata duty = 0;
+                
+                PWM_Init(2, 0, 12500, 0);
+                PWM_Init(2, 1, 12500, 0);
+                PWM_Init(2, 2, 12500, 0);
+                PWM_Init(2, 3, 12500, 0);
+                
+                
+                while(1)
+                {
+                  
+                  if(duty > 0)
+                  {
+                    PWM_SetDuty(2, 0, 0);
+                    PWM_SetDuty(2, 1, duty * 1000);
+                    PWM_SetDuty(2, 2, 0);
+                    PWM_SetDuty(2, 3, duty * 1000);
+                  }
+                  else
+                  {
+                    PWM_SetDuty(2, 0, -duty * 1000);
+                    PWM_SetDuty(2, 1, 0);
+                    PWM_SetDuty(2, 2, -duty * 1000);
+                    PWM_SetDuty(2, 3, 0);
+                  }
+                  
+                  
+                  
+                  duty ++;
+                  
+                  if(duty > 5)
+C51 COMPILER V9.60.0.0   TEST_PWM                                                          07/25/2026 09:46:31 PAGE 2   
+
+                  {
+                    duty = -5;
+                  }
+                  
+                  delayms(1000);
+                }
+                
+              }
+              
+              
+              #else
+  65          
+  66          
+  67          /**
+  68            * @brief    测试STC8H 母板 PWM  接口 
+  69            *
+  70            * @param    无
+  71            *
+  72            * @return   无
+  73            *
+  74            * @note      
+  75            *
+  76            * @see      
+  77            *
+  78            */
+  79          void Test_PWM(void)
+  80          {
+  81   1        char xdata duty = 8;
+  82   1        
+  83   1        PWM_Init(0, 0, 12500, 0);   //初始化 P10
+  84   1        PWM_Init(1, 1, 12500, 0);   //初始化 P22
+  85   1        PWM_Init(1, 2, 12500, 0);   //初始化 P24
+  86   1        PWM_Init(1, 3, 12500, 0);   //初始化 P26
+  87   1        
+  88   1        
+  89   1        while(1)
+  90   1        {
+  91   2          
+  92   2          if(duty > 0)
+  93   2          {
+  94   3            PWM_SetDuty(0, 0, 0);
+  95   3            PWM_SetDuty(1, 1, duty * 1000);
+  96   3            PWM_SetDuty(1, 2, 0);
+  97   3            PWM_SetDuty(1, 3, duty * 1000);
+  98   3          }
+  99   2          else
+ 100   2          {
+ 101   3            PWM_SetDuty(0, 0, -duty * 1000);
+ 102   3            PWM_SetDuty(1, 1, 0);
+ 103   3            PWM_SetDuty(1, 2, -duty * 1000);
+ 104   3            PWM_SetDuty(1, 3, 0);
+ 105   3          }
+ 106   2          
+ 107   2          
+ 108   2          
+ 109   2          //duty ++;
+ 110   2          
+ 111   2      //    if(duty > 5)
+ 112   2      //    {
+ 113   2      //      duty = -5;
+ 114   2      //    }
+ 115   2          
+C51 COMPILER V9.60.0.0   TEST_PWM                                                          07/25/2026 09:46:31 PAGE 3   
+
+ 116   2      //    delayms(1000);
+ 117   2        }
+ 118   1        
+ 119   1      }
+ 120          
+ 121          
+ 122          
+ 123          
+ 124          void Test_Servo(void)
+ 125          {
+ 126   1        PWM_Init(0, 7, 50, Servo_Center_Mid);   // 舵机初始化 P10
+ 127   1        while(1)
+ 128   1        {
+ 129   2          PWM_SetDuty(0, 7, Servo_Center_Mid);    //舵机控制
+ 130   2        }
+ 131   1      }
+ 132          
+ 133          
+ 134          
+ 135          
+ 136          #endif
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    903    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----       1
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

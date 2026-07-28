@@ -1,0 +1,52 @@
+C51 COMPILER V9.60.0.0   YL_PWM                                                            07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_PWM
+OBJECT MODULE PLACED IN .\Objects\yl_pwm.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_pwm.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.
+                    -\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_pwm.
+                    -lst) TABS(2) OBJECT(.\Objects\yl_pwm.obj)
+
+line level    source
+
+   1          #include "yl_pwm.h"
+   2          
+   3          /* pwm API在yl_pwm.h中 */
+   4          
+   5          
+   6          
+   7          
+   8          /* STC8G  */
+   9          #if (STC8G == 1)
+              
+              /** PWM 周期时钟数 */
+              uint16_t xdata PWM_Period[6];
+              
+              #elif (STC8A == 1)
+              
+              /** PWM 周期时钟数 */
+              uint16_t xdata PWM_Period;
+              
+              #elif (STC8H == 1)
+  20          
+  21          /** PWM 周期时钟数 */
+  22          uint16_t xdata PWM_Period[3];
+  23          
+  24          
+  25          #endif
+  26          
+  27          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =      6    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

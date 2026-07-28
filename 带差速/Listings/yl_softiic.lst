@@ -1,0 +1,472 @@
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_SOFTIIC
+OBJECT MODULE PLACED IN .\Objects\yl_softiic.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_softiic.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC
+                    -8H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_
+                    -softiic.lst) TABS(2) OBJECT(.\Objects\yl_softiic.obj)
+
+line level    source
+
+   1          #include "yl_softiic.h"
+   2          
+   3          /*!
+   4            * @brief    IICÑÓÊ±
+   5            *
+   6            * @param    us      £º  ÑÓÊ±Ê±¼ä 
+   7            *
+   8            * @return   ÎÞ
+   9            *
+  10            * @note     ÄÚ²¿µ÷ÓÃ ÐÞ¸ÄÕâÀï¿ÉÒÔµ÷ÕûIICËÙÂÊ  
+  11            *
+  12            * @see      iic_delay(1);  //¼òµ¥µÄÑÓÊ±
+  13            *
+  14            */  
+  15          void iic_delay()
+  16          {
+  17   1        /* 24MHz ÏµÍ³Ê±ÖÓÏÂ Ä£ÄâIICËÙ¶ÈÎª 400Khz */
+  18   1        
+  19   1      //  uint8_t xdata i = 0;
+  20   1      //  for(i = 0; i < 30; i++) //ÐÞ¸ÄÕâÀï¿ÉÒÔµ÷ÕûIICËÙÂÊ  
+  21   1      //  {
+  22   1      //    NOP1();
+  23   1      //  }
+  24   1          
+  25   1      }
+  26          /*!
+  27            * @brief    Ä£ÄâIIC³õÊ¼»¯
+  28            *
+  29            * @param    ÎÞ
+  30            *
+  31            * @return   ÎÞ
+  32            *
+  33            * @note     ÎÞ
+  34            *
+  35            * @see      IIC_Init();  //Ä£ÄâIIC³õÊ¼»¯ IIC¹Ü½ÅÔÚLQ_SOFTIIC.hÖÐ¶¨Òå
+  36            *
+  37            */  
+  38          void IIC_Init(void)
+  39          {     
+  40   1          IIC_SCL_INIT;
+  41   1          IIC_SDA_INIT;
+  42   1          IIC_SCL_H; 
+  43   1          IIC_SDA_H;
+  44   1      }
+  45          /*!
+  46            * @brief    Ä£ÄâIICÆðÊ¼ÐÅºÅ
+  47            *
+  48            * @param    ÎÞ
+  49            *
+  50            * @return   ÎÞ
+  51            *
+  52            * @note     ÄÚ²¿µ÷ÓÃ
+  53            *
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 2   
+
+  54            * @see      IIC_Start();  
+  55            *
+  56            */    
+  57          void IIC_Start(void)
+  58          {
+  59   1        SDA_OUT;   //sdaÏßÊä³ö 
+  60   1        IIC_SDA_H;  
+  61   1        IIC_SCL_H;
+  62   1        iic_delay();
+  63   1        iic_delay();
+  64   1        iic_delay();
+  65   1        iic_delay();
+  66   1        iic_delay();
+  67   1        IIC_SDA_L; //START:when CLK is high,DATA change form high to low 
+  68   1        iic_delay();
+  69   1        iic_delay();
+  70   1        iic_delay();
+  71   1        IIC_SCL_L; //Ç¯×¡I2C×ÜÏß£¬×¼±¸·¢ËÍ»ò½ÓÊÕÊý¾Ý 
+  72   1      }
+  73          
+  74          /*!
+  75            * @brief    Ä£ÄâIICÍ£Ö¹ÐÅºÅ
+  76            *
+  77            * @param    ÎÞ
+  78            *
+  79            * @return   ÎÞ
+  80            *
+  81            * @note     ÄÚ²¿µ÷ÓÃ
+  82            *
+  83            * @see      IIC_Stop();  
+  84            *
+  85            */      
+  86          void IIC_Stop(void)
+  87          {
+  88   1        SDA_OUT; //sdaÏßÊä³ö
+  89   1        IIC_SCL_L;
+  90   1        IIC_SDA_L; //STOP:when CLK is high DATA change form low to high
+  91   1          iic_delay();
+  92   1        iic_delay();
+  93   1        iic_delay();
+  94   1        IIC_SCL_H; 
+  95   1          iic_delay();
+  96   1        iic_delay();
+  97   1        iic_delay();
+  98   1        IIC_SDA_H; //·¢ËÍI2C×ÜÏß½áÊøÐÅºÅ
+  99   1          iic_delay();                  
+ 100   1      }
+ 101          
+ 102          
+ 103          /*!
+ 104            * @brief    Ä£ÄâIICµÈ´ýÓ¦´ðÐÅºÅ
+ 105            *
+ 106            * @param    ÎÞ
+ 107            *
+ 108            * @return   1£¬½ÓÊÕÓ¦´ðÊ§°Ü    0£¬½ÓÊÕÓ¦´ð³É¹¦
+ 109            *
+ 110            * @note     ÄÚ²¿µ÷ÓÃ ÓÐÐ§Ó¦´ð£º´Ó»úµÚ9¸ö SCL=0 Ê± SDA ±»´Ó»úÀ­µÍ,²¢ÇÒ SCL = 1Ê± SDAÒÀÈ»ÎªµÍ
+ 111            *
+ 112            * @see      IIC_WaitAck();  
+ 113            *
+ 114            */  
+ 115          uint8_t IIC_WaitAck(void)
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 3   
+
+ 116          {
+ 117   1        uint8_t xdata ucErrTime=0;
+ 118   1        SDA_IN; //SDAÉèÖÃÎªÊäÈë  £¨´Ó»ú¸øÒ»¸öµÍµçÆ½×öÎªÓ¦´ð£© 
+ 119   1        IIC_SDA_H;iic_delay();     
+ 120   1        IIC_SCL_H;iic_delay();   
+ 121   1        while(IIC_SDA_READ)
+ 122   1        {
+ 123   2          ucErrTime++;
+ 124   2          if(ucErrTime>100)
+ 125   2          {
+ 126   3            IIC_Stop();
+ 127   3            return 1;
+ 128   3          }
+ 129   2        }
+ 130   1        IIC_SCL_L; //Ê±ÖÓÊä³ö0     
+ 131   1        return 0;  
+ 132   1      } 
+ 133          
+ 134          
+ 135          /*!
+ 136            * @brief    Ä£ÄâIIC²úÉúACKÓ¦´ð
+ 137            *
+ 138            * @param    ÎÞ
+ 139            *
+ 140            * @return   ÎÞ
+ 141            *
+ 142            * @note     ÄÚ²¿µ÷ÓÃ Ö÷»ú½ÓÊÕÍêÒ»¸ö×Ö½ÚÊý¾Ýºó£¬Ö÷»ú²úÉúµÄACKÍ¨Öª´Ó»úÒ»¸ö×Ö½ÚÊý¾ÝÒÑÕýÈ·½ÓÊÕ
+ 143            *
+ 144            * @see      IIC_Ack();  
+ 145            *
+ 146            */
+ 147          void IIC_Ack(void)
+ 148          {
+ 149   1        IIC_SCL_L;
+ 150   1        SDA_OUT;
+ 151   1        IIC_SDA_L;
+ 152   1        iic_delay();
+ 153   1        iic_delay();
+ 154   1        iic_delay();
+ 155   1        IIC_SCL_H;
+ 156   1        iic_delay();
+ 157   1        iic_delay();
+ 158   1        iic_delay();
+ 159   1        IIC_SCL_L;
+ 160   1      }
+ 161          
+ 162          
+ 163          /*!
+ 164            * @brief    Ä£ÄâIIC²»²úÉúACKÓ¦´ð
+ 165            *
+ 166            * @param    ÎÞ
+ 167            *
+ 168            * @return   ÎÞ
+ 169            *
+ 170            * @note     ÄÚ²¿µ÷ÓÃ Ö÷»ú½ÓÊÕÍê×îºóÒ»¸ö×Ö½ÚÊý¾Ýºó£¬Ö÷»ú²úÉúµÄNACKÍ¨Öª´Ó»ú·¢ËÍ½áÊø£¬ÊÍ·ÅSDA,ÒÔ±ãÖ÷»ú²úÉúÍ
+             -£Ö¹ÐÅºÅ
+ 171            *
+ 172            * @see      IIC_NAck();  
+ 173            *
+ 174            */
+ 175          void IIC_NAck(void)
+ 176          {
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 4   
+
+ 177   1        IIC_SCL_L;
+ 178   1        SDA_OUT;
+ 179   1        IIC_SDA_H;
+ 180   1        iic_delay();
+ 181   1        iic_delay();
+ 182   1        iic_delay();
+ 183   1        IIC_SCL_H;
+ 184   1        iic_delay();
+ 185   1        iic_delay();
+ 186   1        iic_delay();
+ 187   1        IIC_SCL_L;
+ 188   1      }                      
+ 189          
+ 190            
+ 191          /*!
+ 192            * @brief    Ä£ÄâIIC·¢ËÍÒ»¸ö×Ö½Ú
+ 193            *
+ 194            * @param    data   :  ·¢ËÍµÄ×Ö½Ú
+ 195            *
+ 196            * @return   ÎÞ
+ 197            *
+ 198            * @note     ÄÚ²¿µ÷ÓÃ
+ 199            *
+ 200            * @see      IIC_SendByte(0x12);  
+ 201            *
+ 202            */    
+ 203          void IIC_SendByte(uint8_t data_t)
+ 204          {                        
+ 205   1          uint8_t xdata t;   
+ 206   1          SDA_OUT;      
+ 207   1          IIC_SCL_L; //À­µÍÊ±ÖÓ¿ªÊ¼Êý¾Ý´«Êä
+ 208   1          for(t=0;t<8;t++)
+ 209   1          {   
+ 210   2      //        IIC_SDA_READ = data_t&0x80; 
+ 211   2              if(data_t&0x80)
+ 212   2              {
+ 213   3                  IIC_SDA_H;
+ 214   3              }
+ 215   2              else 
+ 216   2              {
+ 217   3                  IIC_SDA_L;
+ 218   3              }
+ 219   2              
+ 220   2              IIC_SCL_H;;
+ 221   2          iic_delay();
+ 222   2              data_t<<=1;
+ 223   2              iic_delay();
+ 224   2          iic_delay();
+ 225   2              IIC_SCL_L;   
+ 226   2          iic_delay();    
+ 227   2          }
+ 228   1          iic_delay();
+ 229   1      }    
+ 230          
+ 231          
+ 232          /*!
+ 233            * @brief    Ä£ÄâIIC¶ÁÈ¡Ò»¸ö×Ö½Ú
+ 234            *
+ 235            * @param    ack=1 Ê±£¬Ö÷»úÊý¾Ý»¹Ã»½ÓÊÕÍê ack=0 Ê±Ö÷»úÊý¾ÝÒÑÈ«²¿½ÓÊÕÍê³É
+ 236            *
+ 237            * @return   ½ÓÊÕµ½µÄ×Ö½Ú
+ 238            *
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 5   
+
+ 239            * @note     ÄÚ²¿µ÷ÓÃ
+ 240            *
+ 241            * @see      IIC_ReadByte(0x12);  
+ 242            *
+ 243            */      
+ 244          uint8_t IIC_ReadByte(uint8_t ack)
+ 245          {
+ 246   1        uint8_t xdata i,receive=0;
+ 247   1        SDA_IN; //SDAÉèÖÃÎªÊäÈëÄ£Ê½ µÈ´ý½ÓÊÕ´Ó»ú·µ»ØÊý¾Ý
+ 248   1          for(i=0;i<8;i++ )
+ 249   1        {
+ 250   2              IIC_SCL_L; 
+ 251   2          iic_delay();
+ 252   2          iic_delay();
+ 253   2          iic_delay();
+ 254   2              iic_delay();
+ 255   2              IIC_SCL_H;
+ 256   2              receive<<=1;
+ 257   2              if(IIC_SDA_READ)receive++; //´Ó»ú·¢ËÍµÄµçÆ½
+ 258   2      //        iic_delay(); 
+ 259   2          }          
+ 260   1          if(ack)
+ 261   1              IIC_Ack(); //·¢ËÍACK 
+ 262   1          else
+ 263   1              IIC_NAck(); //·¢ËÍnACK  
+ 264   1          return receive;
+ 265   1      }
+ 266          
+ 267          
+ 268          /*!
+ 269            * @brief    Ä£ÄâIIC¶ÁÈ¡Ö¸¶¨Éè±¸ Ö¸¶¨¼Ä´æÆ÷µÄÒ»¸öÖµ
+ 270            *
+ 271            * @param    I2C_Addr  Ä¿±êÉè±¸µØÖ·
+ 272            * @param    reg       Ä¿±ê¼Ä´æÆ÷
+ 273            * @param    buf       ´æ·Å¶Á³ö×Ö½Ú
+ 274            *
+ 275            * @return   1Ê§°Ü 0³É¹¦
+ 276            *
+ 277            * @note     ÎÞ
+ 278            *
+ 279            * @see      uint8_t data;  
+ 280            * @see      IIC_ReadByteFromSlave(0xD0, 0x75, &data);   //¶Á IICµØÖ·Îª 0xD0Æ÷¼þ£¨MPU6050£©¼Ä´æÆ÷0x75
+ 281            *
+ 282            */   
+ 283          uint8_t IIC_ReadByteFromSlave(uint8_t I2C_Addr,uint8_t reg,uint8_t *buf)
+ 284          {
+ 285   1        IIC_Start();  
+ 286   1        IIC_SendByte(I2C_Addr);  //·¢ËÍ´Ó»úµØÖ·
+ 287   1        if(IIC_WaitAck()) //Èç¹û´Ó»úÎ´Ó¦´ðÔòÊý¾Ý·¢ËÍÊ§°Ü
+ 288   1        {
+ 289   2          IIC_Stop();
+ 290   2          return 1;
+ 291   2        }
+ 292   1        IIC_SendByte(reg); //·¢ËÍ¼Ä´æÆ÷µØÖ·
+ 293   1        IIC_WaitAck();    
+ 294   1        
+ 295   1        IIC_Start();
+ 296   1        IIC_SendByte(I2C_Addr+1); //½øÈë½ÓÊÕÄ£Ê½         
+ 297   1        IIC_WaitAck();
+ 298   1        *buf=IIC_ReadByte(0);    
+ 299   1          IIC_Stop(); //²úÉúÒ»¸öÍ£Ö¹Ìõ¼þ
+ 300   1        return 0;
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 6   
+
+ 301   1      }
+ 302           
+ 303          /*!
+ 304            * @brief    Ä£ÄâIICÐ´Ö¸¶¨Éè±¸ Ö¸¶¨¼Ä´æÆ÷µÄÒ»¸öÖµ
+ 305            *
+ 306            * @param    I2C_Addr  Ä¿±êÉè±¸µØÖ·
+ 307            * @param    reg       Ä¿±ê¼Ä´æÆ÷
+ 308            * @param    data      Ð´ÈëµÄÊý¾Ý
+ 309            *
+ 310            * @return   1Ê§°Ü 0³É¹¦
+ 311            *
+ 312            * @note     ÎÞ
+ 313            *
+ 314            * @see      IIC_ReadByteFromSlave(0xD0, 0X6B, 0X80);   //IICµØÖ·Îª 0xD0Æ÷¼þ£¨MPU6050£©¼Ä´æÆ÷0x6B Ð´Èë0x8
+             -0
+ 315            *
+ 316            */   
+ 317          uint8_t IIC_WriteByteToSlave(uint8_t I2C_Addr,uint8_t reg,uint8_t data_t)
+ 318          {
+ 319   1        IIC_Start();
+ 320   1        IIC_SendByte(I2C_Addr); //·¢ËÍ´Ó»úµØÖ·
+ 321   1        if(IIC_WaitAck())
+ 322   1        {
+ 323   2          IIC_Stop();
+ 324   2          return 1; //´Ó»úµØÖ·Ð´ÈëÊ§°Ü
+ 325   2        }
+ 326   1        IIC_SendByte(reg); //·¢ËÍ¼Ä´æÆ÷µØÖ·
+ 327   1          IIC_WaitAck();    
+ 328   1        IIC_SendByte(data_t); 
+ 329   1        if(IIC_WaitAck())
+ 330   1        {
+ 331   2          IIC_Stop(); 
+ 332   2          return 1; //Êý¾ÝÐ´ÈëÊ§°Ü
+ 333   2        }
+ 334   1        IIC_Stop(); //²úÉúÒ»¸öÍ£Ö¹Ìõ¼þ
+ 335   1          
+ 336   1          //return 1; //status == 0;
+ 337   1        return 0;
+ 338   1      }
+ 339          
+ 340          
+ 341          /*!
+ 342            * @brief    Ä£ÄâIIC¶ÁÈ¡Ö¸¶¨Éè±¸ Ö¸¶¨¼Ä´æÆ÷µÄn¸öÖµ
+ 343            *
+ 344            * @param    dev       Ä¿±êÉè±¸µØÖ·
+ 345            * @param    reg       Ä¿±ê¼Ä´æÆ÷
+ 346            * @param    length    ¶ÁÈ¡³¤¶È
+ 347            * @param    data      ´æ·Å¶Á³öÊý¾Ý
+ 348            *
+ 349            * @return   1Ê§°Ü 0³É¹¦
+ 350            *
+ 351            * @note     ÎÞ
+ 352            *
+ 353            * @see      uint8_t data[14];  
+ 354            * @see      IIC_ReadByteFromSlave(0xD0, 0X3B, 14, &data);   //¶Á 14¸ö×Ö½Ú
+ 355            *
+ 356            */  
+ 357          uint8_t IIC_ReadMultByteFromSlave(uint8_t dev, uint8_t reg, uint8_t length, uint8_t *data_t)
+ 358          {
+ 359   1          uint8_t xdata count = 0;
+ 360   1        uint8_t xdata temp;
+ 361   1        IIC_Start();
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 7   
+
+ 362   1        IIC_SendByte(dev); //·¢ËÍ´Ó»úµØÖ·
+ 363   1        if(IIC_WaitAck())
+ 364   1        {
+ 365   2          IIC_Stop(); 
+ 366   2          return 1; //´Ó»úµØÖ·Ð´ÈëÊ§°Ü
+ 367   2        }
+ 368   1        IIC_SendByte(reg); //·¢ËÍ¼Ä´æÆ÷µØÖ·
+ 369   1          IIC_WaitAck();    
+ 370   1        IIC_Start();
+ 371   1        IIC_SendByte(dev+1); //½øÈë½ÓÊÕÄ£Ê½ 
+ 372   1        IIC_WaitAck();
+ 373   1          for(count=0;count<length;count++)
+ 374   1        {
+ 375   2          if(count!=(length-1))
+ 376   2                  temp = IIC_ReadByte(1); //´øACKµÄ¶ÁÊý¾Ý
+ 377   2          else  
+ 378   2                  temp = IIC_ReadByte(0); //×îºóÒ»¸ö×Ö½ÚNACK
+ 379   2              
+ 380   2          data_t[count] = temp;
+ 381   2        }
+ 382   1          IIC_Stop(); //²úÉúÒ»¸öÍ£Ö¹Ìõ¼þ
+ 383   1          //return count;
+ 384   1          return 0;
+ 385   1      }
+ 386          
+ 387          
+ 388          /*!
+ 389            * @brief    Ä£ÄâIICÐ´Ö¸¶¨Éè±¸ Ö¸¶¨¼Ä´æÆ÷µÄn¸öÖµ
+ 390            *
+ 391            * @param    dev       Ä¿±êÉè±¸µØÖ·
+ 392            * @param    reg       Ä¿±ê¼Ä´æÆ÷
+ 393            * @param    length    Ð´Èë³¤¶È
+ 394            * @param    data      ´æ·ÅÐ´ÈëÊý¾Ý
+ 395            *
+ 396            * @return   1Ê§°Ü 0³É¹¦
+ 397            *
+ 398            * @note     ÎÞ
+ 399            *
+ 400            * @see      IIC_WriteMultByteToSlave(0xD0, 0X6B, 1, 0X80);   //Ïò¼Ä´æÆ÷0x6BÐ´Èë0x80
+ 401            *
+ 402            */
+ 403          uint8_t IIC_WriteMultByteToSlave(uint8_t dev, uint8_t reg, uint8_t length, uint8_t* data_t)
+ 404          {
+ 405   1          
+ 406   1        uint8_t xdata count = 0;
+ 407   1        IIC_Start();
+ 408   1        IIC_SendByte(dev); //·¢ËÍ´Ó»úµØÖ·
+ 409   1        if(IIC_WaitAck())
+ 410   1        {
+ 411   2          IIC_Stop();
+ 412   2          return 1; //´Ó»úµØÖ·Ð´ÈëÊ§°Ü
+ 413   2        }
+ 414   1        IIC_SendByte(reg); //·¢ËÍ¼Ä´æÆ÷µØÖ·
+ 415   1          IIC_WaitAck();    
+ 416   1        for(count=0;count<length;count++)
+ 417   1        {
+ 418   2          IIC_SendByte(data_t[count]); 
+ 419   2          if(IIC_WaitAck()) //Ã¿Ò»¸ö×Ö½Ú¶¼ÒªµÈ´Ó»úÓ¦´ð
+ 420   2          {
+ 421   3            IIC_Stop();
+ 422   3            return 1; //Êý¾ÝÐ´ÈëÊ§°Ü
+ 423   3          }
+C51 COMPILER V9.60.0.0   YL_SOFTIIC                                                        07/25/2026 09:46:30 PAGE 8   
+
+ 424   2        }
+ 425   1        IIC_Stop(); //²úÉúÒ»¸öÍ£Ö¹Ìõ¼þ
+ 426   1          
+ 427   1        return 0;
+ 428   1      }
+ 429          
+ 430          
+ 431          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    539    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----      13
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

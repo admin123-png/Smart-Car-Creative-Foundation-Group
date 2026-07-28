@@ -1,0 +1,223 @@
+C51 COMPILER V9.60.0.0   YL_UART                                                           07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_UART
+OBJECT MODULE PLACED IN .\Objects\yl_uart.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_uart.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;
+                    -.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_uar
+                    -t.lst) TABS(2) OBJECT(.\Objects\yl_uart.obj)
+
+line level    source
+
+   1          #include "yl_uart.h"
+   2          
+   3          /* 用于暂存定时器重装载值 */
+   4          volatile uint16_t  xdata timerReload = 0;
+   5          
+   6          /* 串口忙标志位 */
+   7          volatile uint8_t   xdata uart1Busy = 0;
+   8          volatile uint8_t   xdata uart2Busy = 0;
+   9          volatile uint8_t   xdata uart3Busy = 0;
+  10          volatile uint8_t   xdata uart4Busy = 0;
+  11          
+  12          /* printf 重定向 */
+  13          char putchar(char c)//重定向
+  14          {
+  15   1        UART1_PutChar(c);  //使用printf函数时会调用  可以自行修改
+  16   1        return c;
+  17   1      }
+  18          
+  19          
+  20          /*!
+  21            * @brief    打印已知长度的数组
+  22            * 
+  23            * @param    buff  ： 要打印的字符串地址    
+  24            * @param    len   ： 要打印的长度
+  25            *
+  26            * @return   无
+  27            *
+  28            * @note     使用前请先初始化对应串口
+  29            *
+  30            * @see      UART1_PutBuff("123456789",5);//实际发送5个字节‘1’‘2’‘3’‘4’‘5’    
+  31            *
+  32            */
+  33          void UART1_PutBuff(uint8_t *buff, uint16_t len) 
+  34          {
+  35   1        uint16_t xdata temp = 0;
+  36   1        for(temp = 0; temp < len; temp++)
+  37   1        {
+  38   2          UART1_PutChar(*(buff+temp));
+  39   2        }  
+  40   1      }   
+  41          
+  42          /*!
+  43            * @brief    打印已知长度的数组
+  44            * 
+  45            * @param    buff  ： 要打印的字符串地址    
+  46            * @param    len   ： 要打印的长度
+  47            *
+  48            * @return   无
+  49            *
+  50            * @note     使用前请先初始化对应串口
+  51            *
+  52            * @see      UART2_PutBuff("123456789",5);//实际发送5个字节‘1’‘2’‘3’‘4’‘5’    
+  53            *
+C51 COMPILER V9.60.0.0   YL_UART                                                           07/25/2026 09:46:30 PAGE 2   
+
+  54            */
+  55          void UART2_PutBuff(uint8_t *buff, uint16_t len) 
+  56          {
+  57   1        uint16_t xdata temp = 0;
+  58   1        for(temp = 0; temp < len; temp++)
+  59   1        {
+  60   2          UART2_PutChar(*(buff+temp));
+  61   2        }  
+  62   1      }   
+  63          
+  64          /*!
+  65            * @brief    打印已知长度的数组
+  66            * 
+  67            * @param    buff  ： 要打印的字符串地址    
+  68            * @param    len   ： 要打印的长度
+  69            *
+  70            * @return   无
+  71            *
+  72            * @note     使用前请先初始化对应串口
+  73            *
+  74            * @see      UART3_PutBuff("123456789",5);//实际发送5个字节‘1’‘2’‘3’‘4’‘5’    
+  75            *
+  76            */
+  77          void UART3_PutBuff(uint8_t *buff, uint16_t len) 
+  78          {
+  79   1        uint16_t xdata temp = 0;
+  80   1        for(temp = 0; temp < len; temp++)
+  81   1        {
+  82   2          UART3_PutChar(*(buff+temp));
+  83   2        }  
+  84   1      }   
+  85          
+  86          
+  87          /*!
+  88            * @brief    打印已知长度的数组
+  89            * 
+  90            * @param    buff  ： 要打印的字符串地址    
+  91            * @param    len   ： 要打印的长度
+  92            *
+  93            * @return   无
+  94            *
+  95            * @note     使用前请先初始化对应串口
+  96            *
+  97            * @see      UART4_PutBuff("123456789",5);//实际发送5个字节‘1’‘2’‘3’‘4’‘5’    
+  98            *
+  99            */
+ 100          void UART4_PutBuff(uint8_t *buff, uint16_t len) 
+ 101          {
+ 102   1        uint16_t xdata temp = 0;
+ 103   1        for(temp = 0; temp < len; temp++)
+ 104   1        {
+ 105   2          UART4_PutChar(*(buff+temp));
+ 106   2        }  
+ 107   1      }   
+ 108          
+ 109          /*!
+ 110            * @brief    串口打印字符串
+ 111            *
+ 112            * @param    str   ： 要打印的字符串地址 
+ 113            *
+ 114            * @return   无
+ 115            *
+C51 COMPILER V9.60.0.0   YL_UART                                                           07/25/2026 09:46:30 PAGE 3   
+
+ 116            * @note     使用前请先初始化对应串口
+ 117            *
+ 118            * @see      UART1_PutStr("123456789"); //发送9个字节      
+ 119            *
+ 120            */
+ 121          void UART1_PutStr(uint8_t *str) 
+ 122          {
+ 123   1        while(*str)
+ 124   1        {
+ 125   2          UART1_PutChar(*str++);
+ 126   2        }
+ 127   1      }     
+ 128          
+ 129          /*!
+ 130            * @brief    串口打印字符串
+ 131            *
+ 132            * @param    str   ： 要打印的字符串地址 
+ 133            *
+ 134            * @return   无
+ 135            *
+ 136            * @note     使用前请先初始化对应串口
+ 137            *
+ 138            * @see      UART2_PutStr("123456789"); //发送9个字节      
+ 139            *
+ 140            */
+ 141          void UART2_PutStr(uint8_t *str) 
+ 142          {
+ 143   1        while(*str)
+ 144   1        {
+ 145   2          UART2_PutChar(*str++);
+ 146   2        }
+ 147   1      } 
+ 148          
+ 149          /*!
+ 150            * @brief    串口打印字符串
+ 151            *
+ 152            * @param    str   ： 要打印的字符串地址 
+ 153            *
+ 154            * @return   无
+ 155            *
+ 156            * @note     使用前请先初始化对应串口
+ 157            *
+ 158            * @see      UART3_PutStr("123456789"); //发送9个字节      
+ 159            *
+ 160            */
+ 161          void UART3_PutStr(uint8_t *str) 
+ 162          {
+ 163   1        while(*str)
+ 164   1        {
+ 165   2          UART3_PutChar(*str++);
+ 166   2        }
+ 167   1      } 
+ 168          
+ 169          /*!
+ 170            * @brief    串口打印字符串
+ 171            *
+ 172            * @param    str   ： 要打印的字符串地址 
+ 173            *
+ 174            * @return   无
+ 175            *
+ 176            * @note     使用前请先初始化对应串口
+ 177            *
+C51 COMPILER V9.60.0.0   YL_UART                                                           07/25/2026 09:46:30 PAGE 4   
+
+ 178            * @see      UART4_PutStr("123456789"); //发送9个字节      
+ 179            *
+ 180            */
+ 181          void UART4_PutStr(uint8_t *str) 
+ 182          {
+ 183   1        while(*str)
+ 184   1        {
+ 185   2          UART4_PutChar(*str++);
+ 186   2        }
+ 187   1      } 
+ 188          
+ 189          
+ 190          
+ 191          
+ 192          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    481    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =      6      32
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

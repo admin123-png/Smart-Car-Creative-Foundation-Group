@@ -1,0 +1,61 @@
+C51 COMPILER V9.60.0.0   TEST_EXTI                                                         07/25/2026 09:46:31 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_EXTI
+OBJECT MODULE PLACED IN .\Objects\test_exti.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_exti.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.
+                    -\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_ex
+                    -ti.lst) TABS(2) OBJECT(.\Objects\test_exti.obj)
+
+line level    source
+
+   1          #include "test_exti.h"
+   2          #include "yl_gpio.h"
+   3          #include "yl_led.h"
+   4          /**
+   5            * @brief    测试管脚外部中断   
+   6            *
+   7            * @param    无
+   8            *
+   9            * @return   无
+  10            *
+  11            * @note     STC8只有5个管脚有外部中断功能 具体请看yl_gpio.h
+  12            *
+  13            * @example  
+  14            *
+  15          */
+  16          void Test_EXTI()
+  17          {
+  18   1        LED_Init();
+  19   1        
+  20   1        /* P37初始化 开启内部上拉电阻 */
+  21   1        PIN_InitStandard(3, 7);
+  22   1        PIN_EnablePullUp(3, 7);
+  23   1        
+  24   1        /* 设置 P37 中断优先级 */
+  25   1        SET_INT0_PRIORITY(2);
+  26   1        
+  27   1        /* 使能下降沿中断 */
+  28   1        INT3_Enable();
+  29   1        
+  30   1        /* 中断服务函数 在irq.c中 翻转LED */
+  31   1        while(1)
+  32   1        {
+  33   2          
+  34   2        }
+  35   1        
+  36   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     32    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

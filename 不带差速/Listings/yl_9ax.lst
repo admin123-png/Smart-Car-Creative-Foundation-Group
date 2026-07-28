@@ -1,0 +1,660 @@
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_9AX
+OBJECT MODULE PLACED IN .\Objects\yl_9ax.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\peripheral\yl_9ax.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8
+                    -H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_9
+                    -ax.lst) TABS(2) OBJECT(.\Objects\yl_9ax.obj)
+
+line level    source
+
+   1          #include "yl_9ax.h"
+   2          #include "yl_uart.h"
+   3          #include "yl_softiic.h"
+   4          
+   5          
+   6          
+   7          /**
+   8            * @brief    不精确延时
+   9            *
+  10            * @param    无
+  11            *
+  12            * @return   无
+  13            *
+  14            * @note     无
+  15            *
+  16            * @example  delayms_9ax(100);
+  17            *
+  18          */
+  19          void delayms_9ax(uint16_t ms)
+  20          {
+  21   1        while(ms--)
+  22   1        {
+  23   2          uint16_t xdata i = 300;
+  24   2          while(i--)
+  25   2          {
+  26   3            NOP(50);
+  27   3          }
+  28   2        } 
+  29   1      }
+  30          
+  31          
+  32          
+  33          /*!
+  34            * @brief    九轴寄存器初始化
+  35            *
+  36            * @param    无
+  37            *
+  38            * @return   无
+  39            *
+  40            * @note     无
+  41            *
+  42            * @see      yl9AX_Init();
+  43            *
+  44            */
+  45          uint8_t yl9AX_Init(void)
+  46          {
+  47   1          FX_8700_Active(0);
+  48   1          delayms_9ax(10);
+  49   1          
+  50   1          if(FX_8700_Check())
+  51   1          {
+  52   2              printf("\n FX_8700 Init Fail \n");
+  53   2              return 1;
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 2   
+
+  54   2          }
+  55   1          FX_8700_SetRate(800, 2);   // 800Hz  地磁和加速度计都使能
+  56   1          FX_8700_SetRange(4);       //± 4g
+  57   1          FX_8700_Active(1);
+  58   1          
+  59   1          
+  60   1          FX_21002_Active(0);
+  61   1          delayms_9ax(10);
+  62   1          
+  63   1          if(FX_21002_Check())
+  64   1          {
+  65   2              printf("\n FX_2100 Init Fail \n");
+  66   2              return 2;
+  67   2          }
+  68   1          FX_21002_SetRate(800);     // 800Hz  角速度计
+  69   1          FX_21002_SetRange(2000);   //± 2000dps
+  70   1          FX_21002_SetLP(2);         //低通滤波
+  71   1          FX_21002_Active(1);
+  72   1          delayms_9ax(10);
+  73   1          return 0;
+  74   1      }
+  75          
+  76          
+  77          
+  78          
+  79          
+  80          
+  81          
+  82          
+  83          
+  84          
+  85          /*!
+  86            * @brief    设置FXOS8700 是否激活
+  87            *
+  88            * @param    enable :  1：激活  0：待机 
+  89            *
+  90            * @return   0 : 成功  其他 ： 失败
+  91            *
+  92            * @note     无
+  93            *
+  94            * @see      FX_8700_Active(1); //使能
+  95            *
+  96            */
+  97          uint8_t FX_8700_Active(uint8_t enable)
+  98          {
+  99   1        uint8_t xdata reg = 0;
+ 100   1        
+ 101   1          /* 开启高分辨率模式 */
+ 102   1          FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_CTRL_REG2, 0x02);
+ 103   1          
+ 104   1          reg = FX_Read_Byte(FXOS8700_ADDR, FXOS8701CQ_CTRL_REG1);
+ 105   1          if(enable)
+ 106   1          {
+ 107   2              reg = reg | FXOS8701CQ_CTRL_REG1_ACTIVE;
+ 108   2          }
+ 109   1          else
+ 110   1          {
+ 111   2              reg = reg & ~FXOS8701CQ_CTRL_REG1_ACTIVE;
+ 112   2          }
+ 113   1          return FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_CTRL_REG1, reg);
+ 114   1      }
+ 115          
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 3   
+
+ 116          /*!
+ 117            * @brief    获取加速度计原始数据
+ 118            *
+ 119            * @param    ax,ay,az:加速度计x,y,z轴的原始读数(带符号)
+ 120            *
+ 121            * @return   0 : 成功  其他 ： 失败
+ 122            *
+ 123            * @note     无
+ 124            *
+ 125            * @see      int16_t data[3];
+ 126            * @see      FX_8700_GetACCRaw(&data[0], &data[1], &data[2]);//获取加速度原始数据
+ 127            *
+ 128            */
+ 129          uint8_t FX_8700_GetACCRaw(int16_t *ax,int16_t *ay,int16_t *az)
+ 130          {
+ 131   1          uint8_t xdata buf[6],res;
+ 132   1          res = FX_Read_Len(FXOS8700_ADDR, FXOS8701CQ_OUT_X_MSB, 6, buf);
+ 133   1          if(res==0)
+ 134   1        {
+ 135   2          *ax = -((uint16_t)buf[0]<<8)|buf[1];  
+ 136   2          *ay = -((uint16_t)buf[2]<<8)|buf[3];  
+ 137   2          *az = ((uint16_t)buf[4]<<8)|buf[5];
+ 138   2        }   
+ 139   1          return res;
+ 140   1      }
+ 141          
+ 142          
+ 143          /*!
+ 144            * @brief    获取地磁计计原始数据
+ 145            *
+ 146            * @param    mx,my,mz:地磁计x,y,z轴的原始读数(带符号)
+ 147            *
+ 148            * @return   0 : 成功  其他 ： 失败
+ 149            *
+ 150            * @note     无
+ 151            *
+ 152            * @see      int16_t data[3];
+ 153            * @see      FX_8700_GetMAGRaw(&data[0], &data[1], &data[2]);//获取地磁计原始数据  
+ 154            *
+ 155            */
+ 156          uint8_t FX_8700_GetMAGRaw(int16_t *mx,int16_t *my,int16_t *mz)
+ 157          {
+ 158   1          uint8_t xdata buf[6],res;
+ 159   1          res = FX_Read_Len(FXOS8700_ADDR, FXOS8701CQ_M_OUT_X_MSB, 6, buf);
+ 160   1          if(res==0)
+ 161   1        {
+ 162   2          *mx = -((uint16_t)buf[0]<<8)|buf[1];  
+ 163   2          *my = -((uint16_t)buf[2]<<8)|buf[3];  
+ 164   2          *mz = ((uint16_t)buf[4]<<8)|buf[5];
+ 165   2        }   
+ 166   1          return res;
+ 167   1      }
+ 168          
+ 169          
+ 170          
+ 171          /*!
+ 172            * @brief    设置FXOS8700 量程
+ 173            *
+ 174            * @param    dps :  设置量程 单位 度每秒
+ 175            *
+ 176            * @return   0 : 成功  其他 ： 失败
+ 177            *
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 4   
+
+ 178            * @note     地磁计和加速度计 量程是一起设定的 ±2g;±0.244 mg/LSB   ±4g;±0.488 mg/LSB   ±8g ±0.976 m
+             -g/LSB
+ 179            *
+ 180            * @see      FX_8700_SetRange(4); //设置量程 ±4g
+ 181            *
+ 182            */
+ 183          uint8_t FX_8700_SetRange(uint8_t mg)
+ 184          {
+ 185   1          uint8_t xdata reg = FX_Read_Byte(FXOS8700_ADDR, FXOS8701CQ_XYZ_DATA_CFG);
+ 186   1          reg = reg & ~XYZ_DATA_CFG_FS_MASK;
+ 187   1          if(mg <= 2)
+ 188   1          {
+ 189   2              reg |= XYZ_DATA_CFG_FS_2G;
+ 190   2          }
+ 191   1          else if(mg <= 4)
+ 192   1          {
+ 193   2              reg |= XYZ_DATA_CFG_FS_4G;
+ 194   2          }
+ 195   1          else 
+ 196   1          {
+ 197   2              reg |= XYZ_DATA_CFG_FS_8G;
+ 198   2          }
+ 199   1          
+ 200   1          return FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_XYZ_DATA_CFG, reg);
+ 201   1      
+ 202   1      }
+ 203          
+ 204          
+ 205          /*!
+ 206            * @brief    设置FXOS8700 采样速率
+ 207            *
+ 208            * @param    fps  设置输出速率 单位 1秒刷新多少次
+ 209            * @param    mode 0: 仅使用加速度计  1：仅使用地磁计  2：加速度计和地磁计都用（会导致输出速率减半）
+ 210            *
+ 211            * @return   0 : 成功  其他 ： 失败
+ 212            *
+ 213            * @note     无
+ 214            *
+ 215            * @see      FX_8700_SetRate(800, 2);   // 800Hz  地磁和加速度计都使能
+ 216            *
+ 217            */
+ 218          uint8_t FX_8700_SetRate(uint16_t fps, uint8_t mode)
+ 219          {
+ 220   1        uint8_t xdata reg = 0;
+ 221   1        
+ 222   1          if(mode == 0)
+ 223   1          {
+ 224   2              FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_M_CTRL_REG1, 0x00);
+ 225   2          }
+ 226   1          else if(mode == 1)
+ 227   1          {
+ 228   2              FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_M_CTRL_REG1, 0x01);
+ 229   2          }
+ 230   1          else 
+ 231   1          {
+ 232   2              FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_M_CTRL_REG1, 0x40|0x1C|0x03);
+ 233   2          }
+ 234   1          reg = FX_Read_Byte(FXOS8700_ADDR, FXOS8701CQ_CTRL_REG1);
+ 235   1          reg &= ~CTRL_REG_DR_MASK;
+ 236   1          
+ 237   1          if(fps <= 6)
+ 238   1          {
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 5   
+
+ 239   2              reg |= CTRL_REG1_DR(6);
+ 240   2          }
+ 241   1          else if(fps <= 12)
+ 242   1          {
+ 243   2              reg |= CTRL_REG1_DR(5);
+ 244   2          }
+ 245   1          else if(fps <= 50)
+ 246   1          {
+ 247   2              reg |= CTRL_REG1_DR(4);
+ 248   2          }
+ 249   1          else if(fps <= 100)
+ 250   1          {
+ 251   2              reg |= CTRL_REG1_DR(3);
+ 252   2          }
+ 253   1          else if(fps <= 200)
+ 254   1          {
+ 255   2              reg |= CTRL_REG1_DR(2);
+ 256   2          }
+ 257   1          else if(fps <= 400)
+ 258   1          {
+ 259   2              reg |= CTRL_REG1_DR(1);
+ 260   2          }
+ 261   1          else 
+ 262   1          {
+ 263   2              reg |= CTRL_REG1_DR(0);
+ 264   2          }
+ 265   1          reg &= ~0x02;
+ 266   1          return FX_Write_Byte(FXOS8700_ADDR, FXOS8701CQ_CTRL_REG1, reg);
+ 267   1      }
+ 268          
+ 269          
+ 270          /*!
+ 271            * @brief    FXOS8700 自检
+ 272            *
+ 273            * @param    无
+ 274            *
+ 275            * @return   0 : 正常   其他：错误 
+ 276            *
+ 277            * @note     无
+ 278            *
+ 279            * @see      FX_8700_Check(); //获取ID 检查是否连接正常
+ 280            *
+ 281            */
+ 282          uint8_t FX_8700_Check(void)
+ 283          {
+ 284   1          uint8_t xdata ID = 0;
+ 285   1          
+ 286   1          ID = FX_Read_Byte(FXOS8700_ADDR, FXOS8701CQ_WHOAMI);
+ 287   1          if(FXOS8700CQ_WHOAMI_VAL == ID || FXOS8701CQ_WHOAMI_VAL == ID)
+ 288   1          {
+ 289   2              printf("\n FXOS8700 is OK\n");
+ 290   2              return 0;
+ 291   2          }
+ 292   1          else 
+ 293   1          {
+ 294   2              printf("\n FXOS8700 is Failed\n\rCheck ID = %x \n" , ID);
+ 295   2          }
+ 296   1          return 1;
+ 297   1      }
+ 298          
+ 299          
+ 300          /*--------------------------------------------------------------------------------------
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 6   
+
+ 301          ----------------------------------FXAS21002---------------------------------------------
+ 302          ----------------------------------------------------------------------------------------*/
+ 303          
+ 304          
+ 305          
+ 306          
+ 307          /*!
+ 308            * @brief    获取角速度计原始数据
+ 309            *
+ 310            * @param    gyrox,gyroy,gyroz:陀螺仪x,y,z轴的原始读数(带符号)
+ 311            *
+ 312            * @return   0 : 正常   其他：错误 
+ 313            *
+ 314            * @note     无
+ 315            *
+ 316            * @see      int16_t data[3];
+ 317            * @see      FX_21002_GetRaw(&data[0], &data[1], &data[2]);//获取陀螺仪原始数据  
+ 318            *
+ 319            */
+ 320          uint8_t FX_21002_GetRaw(int16_t * gyrox, int16_t *gyroy, int16_t *gyroz)
+ 321          {
+ 322   1          uint8_t xdata buf[6],res;
+ 323   1          res = FX_Read_Len(FXAS21002C_ADDR, FXAS21002C_OUT_X_MSB, 6, buf);
+ 324   1          if(res==0)
+ 325   1        {
+ 326   2          *gyrox = ((uint16_t)buf[0]<<8)|buf[1];  
+ 327   2          *gyroy = ((uint16_t)buf[2]<<8)|buf[3];  
+ 328   2          *gyroz = ((uint16_t)buf[4]<<8)|buf[5];
+ 329   2        }   
+ 330   1          return res;
+ 331   1      }
+ 332          
+ 333          
+ 334          /*!
+ 335            * @brief    设置FXAS21002 是否激活
+ 336            *
+ 337            * @param    enable :  1：激活  0：待机
+ 338            *
+ 339            * @return   0 : 正常   其他：错误 
+ 340            *
+ 341            * @note     无
+ 342            *
+ 343            * @see      FX_21002_Active(1); //使能FX_21002
+ 344            *
+ 345            */
+ 346          uint8_t FX_21002_Active(uint8_t enable)
+ 347          {
+ 348   1          uint8_t xdata reg = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG1);
+ 349   1          if(enable)
+ 350   1          {
+ 351   2              reg = reg | CTRL_REG1_ACTIVE;
+ 352   2          }
+ 353   1          else
+ 354   1          {
+ 355   2              reg = reg & ~CTRL_REG1_READY;
+ 356   2          }
+ 357   1          return FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG1, reg);
+ 358   1      }
+ 359          
+ 360          
+ 361          
+ 362          /*!
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 7   
+
+ 363            * @brief    设置FXAS21002 高通 滤波
+ 364            *
+ 365            * @param    BW :  设置截止频率（具体频率看表） 
+ 366            *
+ 367            * @return   0 : 正常   其他：错误 
+ 368            *
+ 369            * @note     不同采样频率下  高通滤波可以设置的值入下表
+ 370            *    
+ 371            *    mode        采样速率    800 Hz 400 Hz 200 Hz  100 Hz 50 Hz  25 Hz 12.5 Hz
+ 372            *     0          截止频率      15    7.5    3.75   1.875  0.937 0.468  0.234
+ 373            *     1          截止频率     7.7   3.85   1.925   0.963  0.481 0.241  0.120
+ 374            *     2          截止频率     3.9   1.95   0.975   0.488  0.244 0.122  0.061
+ 375            *     3          截止频率    1.98   0.99   0.495   0.248  0.124 0.062  0.031
+ 376            *
+ 377            * @see      FX_21002_SetHP(0); //设置高通滤波
+ 378            *
+ 379            */
+ 380          uint8_t FX_21002_SetHP(uint8_t mode)
+ 381          {
+ 382   1          uint8_t xdata reg = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0);
+ 383   1          reg = reg | CTRL_REG0_HPF_EN;
+ 384   1          reg |= (mode << CTRL_REG0_SEL_SHIFTS);
+ 385   1          return FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0, reg);
+ 386   1      }
+ 387          
+ 388          
+ 389          
+ 390          /*!
+ 391            * @brief    设置FXAS21002 低通 滤波
+ 392            *
+ 393            * @param    BW :  设置截止频率（具体频率看表） 
+ 394            *
+ 395            * @return   0 : 正常   其他：错误 
+ 396            *
+ 397            * @note     不同采样频率下  低通滤波可以设置的值入下表
+ 398            *  mode     采样速率  800 Hz  400 Hz  200 Hz  100 Hz  50 Hz  25 Hz  12.5 Hz
+ 399            *  0        截止频率  256     128      64      32     16      8        4
+ 400            *  1        截止频率  128      64      32      16      8      4       —
+ 401            *  2        截止频率   64      32      16       8      4     —       —
+ 402            *
+ 403            * @see      FX_21002_SetLP(0) //如果采样速率 800Hz 则低通滤波截止频率 256
+ 404            *
+ 405            */
+ 406          uint8_t FX_21002_SetLP(uint8_t mode)
+ 407          {
+ 408   1          uint8_t xdata reg = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0);
+ 409   1          reg = reg & ~CTRL_REG0_BW_MASK;
+ 410   1          reg |= (mode << CTRL_REG0_BW_SHIFTS);
+ 411   1          return FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0, reg);
+ 412   1      }
+ 413          
+ 414          
+ 415          
+ 416          /*!
+ 417            * @brief    设置FXAS21002 量程
+ 418            *
+ 419            * @param    dps :  设置量程 单位 度每秒
+ 420            *
+ 421            * @return   0 : 正常   其他：错误 
+ 422            *
+ 423            * @note     ±250dps;1,±500dps;2,±1000dps;3,±2000dps
+ 424            *
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 8   
+
+ 425            * @see      FX_21002_SetRange(2000); //设置量程 ±2000dps
+ 426            *
+ 427            */
+ 428          uint8_t FX_21002_SetRange(uint16_t dps)
+ 429          {
+ 430   1          uint8_t xdata reg = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0);
+ 431   1          reg = reg & ~CTRL_REG0_FS_MASK;
+ 432   1          if(dps <= 250)
+ 433   1          {
+ 434   2              reg |= CTRL_REG0_FS_250_DPS;
+ 435   2          }
+ 436   1          else if(dps <= 500)
+ 437   1          {
+ 438   2              reg |= CTRL_REG0_FS_500_DPS;
+ 439   2          }
+ 440   1          else if(dps <= 1000)
+ 441   1          {
+ 442   2              reg |= CTRL_REG0_FS_1000_DPS;
+ 443   2          }
+ 444   1          else 
+ 445   1          {
+ 446   2              reg |= CTRL_REG0_FS_2000_DPS;
+ 447   2          }
+ 448   1          
+ 449   1          return FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG0, reg);
+ 450   1      
+ 451   1      }
+ 452          
+ 453          
+ 454          /*!
+ 455            * @brief    设置FXAS21002 采样速率
+ 456            *
+ 457            * @param    fps 设置输出速率 单位 1秒刷新多少次
+ 458            *
+ 459            * @return   0 : 正常   其他：错误 
+ 460            *
+ 461            * @note     无
+ 462            *
+ 463            * @see      FX_21002_SetRate(800); //设置采样率800Hz
+ 464            *
+ 465            */
+ 466          uint8_t FX_21002_SetRate(uint16_t fps)
+ 467          {
+ 468   1          uint8_t xdata reg = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG1);
+ 469   1          reg &= ~CTRL_REG_DR_MASK;
+ 470   1          
+ 471   1          if(fps <= 13)
+ 472   1          {
+ 473   2              reg |= CTRL_REG_DR_12_5;
+ 474   2          }
+ 475   1          else if(fps <= 25)
+ 476   1          {
+ 477   2              reg |= CTRL_REG_DR_25HZ;
+ 478   2          }
+ 479   1          else if(fps <= 50)
+ 480   1          {
+ 481   2              reg |= CTRL_REG_DR_50HZ;
+ 482   2          }
+ 483   1          else if(fps <= 100)
+ 484   1          {
+ 485   2              reg |= CTRL_REG_DR_100HZ;
+ 486   2          }
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 9   
+
+ 487   1          else if(fps <= 200)
+ 488   1          {
+ 489   2              reg |= CTRL_REG_DR_200HZ;
+ 490   2          }
+ 491   1          else if(fps <= 400)
+ 492   1          {
+ 493   2              reg |= CTRL_REG_DR_400HZ;
+ 494   2          }
+ 495   1          else 
+ 496   1          {
+ 497   2              reg |= CTRL_REG_DR_800HZ;
+ 498   2          }
+ 499   1          return FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG1, reg);
+ 500   1      }
+ 501          
+ 502          
+ 503          
+ 504          /*!
+ 505            * @brief    FXAS21002 自检
+ 506            *
+ 507            * @param    无
+ 508            *
+ 509            * @return   0 : 正常   其他：错误 
+ 510            *
+ 511            * @note     无
+ 512            *
+ 513            * @see      FX_21002_Check(); //自检 
+ 514            *
+ 515            */
+ 516          uint8_t FX_21002_Check(void)
+ 517          {
+ 518   1          uint8_t xdata ID = 0;
+ 519   1          
+ 520   1          ID = FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_WHO_AM_I);
+ 521   1          if(FXAS21002C_ID == ID)
+ 522   1          {
+ 523   2              printf("\n FXAS21002 is OK\n");
+ 524   2              return 0;
+ 525   2          }
+ 526   1          else
+ 527   1          {
+ 528   2              printf("\n FXAS21002 is Failed\n\rCheck ID = %x \n" , ID);
+ 529   2          }
+ 530   1          return 1;
+ 531   1      }
+ 532          
+ 533          
+ 534          
+ 535          
+ 536          
+ 537          
+ 538          
+ 539          
+ 540          /*--------------------------------------------------------------------------------------
+ 541          ----------------------------------底层驱动行数------------------------------------------
+ 542          ----------------------------------------------------------------------------------------*/
+ 543          
+ 544          
+ 545          
+ 546          
+ 547          
+ 548          /*!
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 10  
+
+ 549            * @brief    IIC 连续读
+ 550            *
+ 551            * @param    addr:器件地址 
+ 552            * @param    reg :要读取的寄存器地址
+ 553            * @param    len :要读取的长度
+ 554            * @param    buf :读取到的数据存储区
+ 555            *
+ 556            * @return   0 ：读取成功
+ 557            *
+ 558            * @note     移植时如果使用模拟IIC 需要修改这里
+ 559            *
+ 560            * @see      uint8_t buf[6],res;
+ 561            * @see      res = FX_Read_Len(FXAS21002C_ADDR, FXAS21002C_OUT_X_MSB, 6, buf);//读取陀螺仪数据     
+ 562            *
+ 563             
+ 564            */
+ 565          uint8_t FX_Read_Len(uint8_t addr,uint8_t reg,uint8_t len,uint8_t *buf)
+ 566          { 
+ 567   1          return IIC_ReadMultByteFromSlave(addr<<1, reg, len, buf);     
+ 568   1      }
+ 569          
+ 570          
+ 571          
+ 572          /*!
+ 573            * @brief    IIC 写一个寄存器
+ 574            *
+ 575            * @param    addr  :器件地址 
+ 576            * @param    reg   :要写的寄存器地址
+ 577            * @param    value :要写入的值
+ 578            *
+ 579            * @return   0 ：读取成功
+ 580            *
+ 581            * @note     移植时如果使用模拟IIC 需要修改这里
+ 582            *
+ 583            * @see      FX_Write_Byte(FXAS21002C_ADDR, FXAS21002C_CTRL_REG1, 0x00); //写一个寄存器 
+ 584            *
+ 585             
+ 586            */
+ 587          uint8_t FX_Write_Byte(uint8_t addr,uint8_t reg,uint8_t value)
+ 588          {
+ 589   1          return IIC_WriteByteToSlave(addr<<1, reg, value);    
+ 590   1      }
+ 591          
+ 592          
+ 593          /*!
+ 594            * @brief    IIC 读一个寄存器
+ 595            *
+ 596            * @param    addr  :器件地址 
+ 597            * @param    reg   :要读的寄存器地址
+ 598            *
+ 599            * @return   0 ：读取成功
+ 600            *
+ 601            * @note     移植时如果使用模拟IIC 需要修改这里
+ 602            *
+ 603            * @see      FX_Read_Byte(FXAS21002C_ADDR, FXAS21002C_WHO_AM_I); //读一个寄存器
+ 604            *
+ 605             
+ 606            */
+ 607          uint8_t FX_Read_Byte(uint8_t addr,uint8_t reg)
+ 608          {
+ 609   1          uint8_t xdata value[1];
+ 610   1          FX_Read_Len(addr, reg, 1, value);
+C51 COMPILER V9.60.0.0   YL_9AX                                                            07/25/2026 10:04:01 PAGE 11  
+
+ 611   1          return value[0];
+ 612   1      }
+ 613          
+ 614          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1334    ----
+   CONSTANT SIZE    =    158    ----
+   XDATA SIZE       =   ----      72
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

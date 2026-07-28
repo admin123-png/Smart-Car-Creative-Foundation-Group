@@ -1,0 +1,212 @@
+C51 COMPILER V9.60.0.0   TEST_LSM6DSR                                                      07/25/2026 09:46:29 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_LSM6DSR
+OBJECT MODULE PLACED IN .\Objects\test_lsm6dsr.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_lsm6dsr.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8
+                    -H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test
+                    -_lsm6dsr.lst) TABS(2) OBJECT(.\Objects\test_lsm6dsr.obj)
+
+line level    source
+
+   1          #include "main.h"
+   2          #include "test_lsm6dsr.h"
+   3          #include "math.h"
+   4          
+   5          signed short Acc_X, Acc_Y, Acc_Z;
+   6          signed short Gyro_X, Gyro_Y, Gyro_Z;
+   7          
+   8          //非矩阵卡尔曼滤波，这些参数不用改
+   9          float Peried = 1/180.0; //150     //卡尔曼积分周期
+  10          float KalmanGain =1.5;//卡尔曼增益1.5
+  11          float Q = 2;//过程噪声2.0   越小积分越慢，跟踪加速度计越慢越平滑   2.5
+  12          float R = 1.1;//测量噪声5000.0  越小跟踪加速度计越快           3
+  13          float Pitch,Roll;
+  14          
+  15          float GYRO_Speed_Y,GYRO_Ang_Y,ACCEL_Ang_Y,ACC_GYRO_Ang_Y;
+  16          float GYRO_Speed_X,GYRO_Ang_X,ACCEL_Ang_X,ACC_GYRO_Ang_X;
+  17          float temp_p,temp_d;
+  18          
+  19          void KalmanFilter(void);
+  20          
+  21          unsigned char yl_IIC_LSM60DSR_GetID(unsigned char dev, unsigned char reg)
+  22          {
+  23   1          unsigned char ID[1];
+  24   1          IIC_ReadMultByteFromSlave(dev, reg, 1, ID);
+  25   1          return ID[0];
+  26   1      }
+  27          
+  28          void yl_IIC_LSM60DSR_Init(void)
+  29          {
+  30   1          //加速度计52HZ（倾斜角检测功能工作在26HZ，因此加速度计ODR必须设置为>=26hz）,2g量程。
+  31   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL1_XL,0X20);
+  32   1          //使能加速度计x,y,z轴
+  33   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL9_XL,0X38);
+  34   1          //陀螺仪电平触发，加速度计高性能使能
+  35   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL6_C,0X40|0x10);
+  36   1          //陀螺仪高性能使能
+  37   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL7_G,0X80);
+  38   1          //加速度计INT2引脚失能,陀螺仪数据INT2使能
+  39   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_INT2_CTRL,0X03);
+  40   1          //陀螺仪12.5hz  2000dps
+  41   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL2_G,0X1C);
+  42   1          //使能陀螺仪x,y,z轴
+  43   1          IIC_WriteByteToSlave(LSM6DSR_ADDR,LSM6DSR_CTRL10_C,0X38);
+  44   1      }
+  45          
+  46          void yl_IIC_LSM60DSR_Read(signed short *ax,signed short *ay,signed short *az,signed short *gx,signed short
+             - *gy,signed short *gz)
+  47          {
+  48   1          unsigned char buf[12];
+  49   1          IIC_ReadMultByteFromSlave(LSM6DSR_ADDR, LSM6DSR_OUTX_L_GYRO, 12, buf);
+  50   1          *ax=((uint16_t)buf[1]<<8)|buf[0];
+  51   1          *ay=((uint16_t)buf[3]<<8)|buf[2];
+  52   1          *az=((uint16_t)buf[5]<<8)|buf[4];
+C51 COMPILER V9.60.0.0   TEST_LSM6DSR                                                      07/25/2026 09:46:29 PAGE 2   
+
+  53   1          *gx=((uint16_t)buf[7]<<8)|buf[6];
+  54   1          *gy=((uint16_t)buf[9]<<8)|buf[8];
+  55   1          *gz=((uint16_t)buf[11]<<8)|buf[10];
+  56   1      }
+  57          
+  58          void Test_LSM6DSR(void)
+  59          {
+  60   1          unsigned char res=0;
+  61   1          char  txt[30];
+  62   1      
+  63   1          IIC_Init();                 //IIC初始化//IIC初始化
+  64   1          PIN_InitPushPull(1, 7);     //初始化AD0引脚
+  65   1          P17=0;                      //AD0引脚拉低，AD0引脚拉高时请把.h文件中AD0的宏定义置一
+  66   1          OLED_Init();                //LCD初始化
+  67   1          delayms(100);
+  68   1          OLED_CLS();                 //LCD清屏
+  69   1      
+  70   1          /*读取设备ID*/
+  71   1          res = yl_IIC_LSM60DSR_GetID(LSM6DSR_ADDR, WHO_AM_LSM6D);
+  72   1      
+  73   1          OLED_P8x16Str(0,0,"  LSM6DSR Test");// 字符串显示
+  74   1          OLED_P6x8Str(86, 6, "ID:");       //显示字符串
+  75   1          sprintf(txt,"0X%X ",res);
+  76   1          OLED_P6x8Str(103, 6, txt);       //显示字符串
+  77   1          
+  78   1         
+  79   1      
+  80   1          yl_IIC_LSM60DSR_Init();
+  81   1          while(1)
+  82   1          {
+  83   2              KalmanFilter();
+  84   2              sprintf((char*)txt,"ax:%06d  P:%3.2f  ",Acc_X,Pitch);
+  85   2              OLED_P6x8Str(0,2,txt);
+  86   2              sprintf((char*)txt,"ay:%06d  R:%3.2f  ",Acc_Y,Roll);
+  87   2              OLED_P6x8Str(0,3,txt);
+  88   2              sprintf((char*)txt,"az:%06d",Acc_Z);
+  89   2              OLED_P6x8Str(0,4,txt);
+  90   2              sprintf((char*)txt,"gx:%06d",Gyro_X);
+  91   2              OLED_P6x8Str(0,5,txt);
+  92   2              sprintf((char*)txt,"gy:%06d",Gyro_Y);
+  93   2              OLED_P6x8Str(0,6,txt);
+  94   2              sprintf((char*)txt,"gz:%06d",Gyro_Z);
+  95   2              OLED_P6x8Str(0,7,txt);
+  96   2          }
+  97   1      }
+  98          
+  99          /**
+ 100           * @file    非矩阵卡尔曼滤波 
+ 101           * @note        输入角速度g_fAngleSpeed[0]，角度g_fAngleOfAcce
+ 102           * @note        得到全局变量g_AngleOfCar
+ 103           * @date      
+ 104           */
+ 105          void KalmanFilter(void)
+ 106          {
+ 107   1        //卡尔曼滤波局部参量
+ 108   1          static float Priori_Estimation_Y = 0;//先验估计
+ 109   1          static float Posterior_Estimation_Y = 0;//后验估计
+ 110   1          static float Priori_Convariance_Y = 0;//先验方差
+ 111   1          static float Posterior_Convariance_Y = 0;//后验方差
+ 112   1        
+ 113   1          static float Priori_Estimation_X = 0;//先验估计
+ 114   1          static float Posterior_Estimation_X = 0;//后验估计
+C51 COMPILER V9.60.0.0   TEST_LSM6DSR                                                      07/25/2026 09:46:29 PAGE 3   
+
+ 115   1          static float Priori_Convariance_X = 0;//先验方差
+ 116   1          static float Posterior_Convariance_X = 0;//后验方差
+ 117   1        
+ 118   1        yl_IIC_LSM60DSR_Read(&Gyro_X,&Gyro_Y,&Gyro_Z,&Acc_X,&Acc_Y,&Acc_Z);
+ 119   1        
+ 120   1        GYRO_Speed_Y= (float)((Gyro_Y)*0.00032); //转换系数0.00018波形正常   0.00015
+ 121   1          GYRO_Ang_Y+=GYRO_Speed_Y;  //积分角度
+ 122   1        ACCEL_Ang_Y = atan2((float)Acc_X,(float)Acc_Z)*(180.0/3.1415);
+ 123   1        temp_p=(ACCEL_Ang_Y-GYRO_Ang_Y)*0.091;//融合系数  //0.025
+ 124   1          GYRO_Ang_Y=GYRO_Ang_Y+temp_p;  
+ 125   1      //    ACC_GYRO_Ang_Y=GYRO_Ang_Y;
+ 126   1        
+ 127   1        //卡尔曼滤波
+ 128   1          //1.时间更新(预测) : X(k|k-1) = A(k,k-1)*X(k-1|k-1) + B(k)*u(k) 
+ 129   1          Priori_Estimation_Y = Posterior_Estimation_Y + GYRO_Speed_Y*Peried;   //先验估计，积分获得角度     //g_
+             -fAngleSpeed[0]
+ 130   1          //2.更新先验协方差  : P(k|k-1) = A(k,k-1)*P(k-1|k-1)*A(k,k-1)'+Q(k) 
+ 131   1          Priori_Convariance_Y = (float)sqrt( Posterior_Convariance_Y * Posterior_Convariance_Y + Q * Q );
+ 132   1        
+ 133   1          //  卡尔曼后验估计：测量更新  
+ 134   1          // 1.计算卡尔曼增益  : K(k) = P(k|k-1)*H(k)' / (H(k)*P(k|k-1)*H(k)' + R(k)) /
+ 135   1          KalmanGain = (float)sqrt( Priori_Convariance_Y * Priori_Convariance_Y / ( Priori_Convariance_Y * Prior
+             -i_Convariance_Y + R * R ) );
+ 136   1          //2.测量更新(校正): X(k|k) = X(k|k-1)+K(k)*(Z(k)-H(k)*X(k|k-1)) 
+ 137   1          Posterior_Estimation_Y  = Priori_Estimation_Y + KalmanGain * (GYRO_Ang_Y - Priori_Estimation_Y );    /
+             -////g_fAngleOfAcce
+ 138   1          // 3.更新后验协方差  : P(k|k) =（I-K(k)*H(k)）*P(k|k-1) 
+ 139   1          Posterior_Convariance_Y = (float)sqrt(( 1 - KalmanGain ) * Priori_Convariance_Y * Priori_Convariance_Y
+             - );
+ 140   1          //得到最终角度 
+ 141   1          Pitch = Posterior_Estimation_Y;
+ 142   1        if((Pitch > 180) || (Pitch < -180)) Pitch = 0;
+ 143   1        
+ 144   1        
+ 145   1        
+ 146   1        GYRO_Speed_X= (float)((Gyro_X)*0.00032); //转换系数0.00018波形正常   0.00015
+ 147   1          GYRO_Ang_X+=GYRO_Speed_X;  //积分角度
+ 148   1        ACCEL_Ang_X = atan2((float)Acc_Y,(float)Acc_Z)*(180.0/3.1415);
+ 149   1        temp_d=(ACCEL_Ang_X-GYRO_Ang_X)*0.091;//融合系数  //0.025
+ 150   1          GYRO_Ang_X=GYRO_Ang_X+temp_d;  
+ 151   1          //ACC_GYRO_Ang_X=GYRO_Ang_X;
+ 152   1        
+ 153   1        //卡尔曼滤波
+ 154   1          //1.时间更新(预测) : X(k|k-1) = A(k,k-1)*X(k-1|k-1) + B(k)*u(k) 
+ 155   1          Priori_Estimation_X = Posterior_Estimation_X + GYRO_Speed_X*Peried;   //先验估计，积分获得角度     //g_
+             -fAngleSpeed[0]
+ 156   1          //2.更新先验协方差  : P(k|k-1) = A(k,k-1)*P(k-1|k-1)*A(k,k-1)'+Q(k) 
+ 157   1          Priori_Convariance_X = (float)sqrt( Posterior_Convariance_X * Posterior_Convariance_X + Q * Q );
+ 158   1        
+ 159   1          //  卡尔曼后验估计：测量更新  
+ 160   1          // 1.计算卡尔曼增益  : K(k) = P(k|k-1)*H(k)' / (H(k)*P(k|k-1)*H(k)' + R(k)) /
+ 161   1          KalmanGain = (float)sqrt( Priori_Convariance_X * Priori_Convariance_X / ( Priori_Convariance_X * Prior
+             -i_Convariance_X + R * R ) );
+ 162   1          //2.测量更新(校正): X(k|k) = X(k|k-1)+K(k)*(Z(k)-H(k)*X(k|k-1)) 
+ 163   1          Posterior_Estimation_X  = Priori_Estimation_X + KalmanGain * (GYRO_Ang_X - Priori_Estimation_X );    /
+             -////g_fAngleOfAcce
+ 164   1          // 3.更新后验协方差  : P(k|k) =（I-K(k)*H(k)）*P(k|k-1) 
+ 165   1          Posterior_Convariance_X = (float)sqrt(( 1 - KalmanGain ) * Priori_Convariance_X * Priori_Convariance_X
+             - );
+ 166   1          //得到最终角度 
+ 167   1          Roll = Posterior_Estimation_X;
+ 168   1        if((Roll > 180) || (Roll < -180)) Roll = 0;
+C51 COMPILER V9.60.0.0   TEST_LSM6DSR                                                      07/25/2026 09:46:29 PAGE 4   
+
+ 169   1      
+ 170   1      }
+ 171          
+ 172          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1752    ----
+   CONSTANT SIZE    =     95    ----
+   XDATA SIZE       =    108      62
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

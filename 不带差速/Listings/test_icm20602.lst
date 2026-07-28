@@ -1,0 +1,112 @@
+C51 COMPILER V9.60.0.0   TEST_ICM20602                                                     07/25/2026 10:04:04 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_ICM20602
+OBJECT MODULE PLACED IN .\Objects\test_icm20602.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_icm20602.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC
+                    -8H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\tes
+                    -t_icm20602.lst) TABS(2) OBJECT(.\Objects\test_icm20602.obj)
+
+line level    source
+
+   1          #include "test_icm20602.h"
+   2          #include "yl_icm20602.h"
+   3          #include "yl_uart.h"
+   4          #include "yl_spi.h"
+   5          #include "yl_led.h"
+   6          #include "yl_oled.h"
+   7          
+   8          
+   9          /* 声明外部延时函数 */
+  10          extern void delayms(uint16_t ms);
+  11          
+  12          
+  13            
+  14          /**
+  15            * @brief    读取ICM20602原始数据 测试
+  16            *
+  17            * @param    
+  18            *
+  19            * @return   
+  20            *             STC8G/8H              STC8A
+  21            * @note    GND  ---  GND         GND  ---  GND
+  22            *          VCC  ---  5V          VCC  ---  5V
+  23            *          SCL  ---  P32         SCL  ---  P15
+  24            *          SDA  ---  P34         SDA  ---  P13
+  25            *          SA   ---  P33         SA   ---  P14
+  26            *          CS   ---  P35         CS   ---  P12
+  27            *
+  28            * @example  
+  29            *
+  30            */
+  31          void Test_ICM20602()
+  32          {
+  33   1        char  xdata txt[30];
+  34   1        int  xdata aacx,aacy,aacz;           //加速度传感器原始数据
+  35   1        int  xdata gyrox,gyroy,gyroz;        //陀螺仪原始数据
+  36   1        
+  37   1          OLED_Init();                          //LCD初始化
+  38   1          OLED_CLS();                           //LCD清屏
+  39   1      #if (STC8A== 1)
+                SPI_InitP12P13P14P15(0, 3);          //SPI初始化 速度 MAIN_Fosc/4   CLK空闲时刻为高电平 在第二个CLK跳边沿
+             - 捕获数据
+              #else
+  42   1        SPI_InitP35P34P33P32(0, 3);          //SPI初始化 速度 MAIN_Fosc/4   CLK空闲时刻为高电平 在第二个CLK跳边沿
+             - 捕获数据
+  43   1        
+  44   1      #endif
+  45   1        UART1_InitTimer1P30P31(115200);      //初始化串口
+  46   1        OLED_P8x16Str(15,0,"yl 20602 Test"); 
+  47   1          printf("\r\nyl 20602 Test \r\n");
+  48   1        
+  49   1        if(ICM20602_Init())
+  50   1          {
+  51   2              OLED_P8x16Str(15,2,"20602 Test Fail");
+C51 COMPILER V9.60.0.0   TEST_ICM20602                                                     07/25/2026 10:04:04 PAGE 2   
+
+  52   2          printf("\r\n20602 Test Fail \r\n");
+  53   2              while(1);
+  54   2          }
+  55   1        
+  56   1        while(1)
+  57   1          {
+  58   2      
+  59   2              ICM_Get_Raw_data(&aacx,&aacy,&aacz,&gyrox,&gyroy,&gyroz); //得到加速度传感器数据  
+  60   2              sprintf((char*)txt,"ax:%06d",aacx);
+  61   2              OLED_P6x8Str(0,2,txt);
+  62   2              sprintf((char*)txt,"ay:%06d",aacy);
+  63   2              OLED_P6x8Str(0,3,txt);
+  64   2              sprintf((char*)txt,"az:%06d",aacz);
+  65   2              OLED_P6x8Str(0,4,txt);
+  66   2              sprintf((char*)txt,"gx:%06d",gyrox);
+  67   2              OLED_P6x8Str(0,5,txt);
+  68   2              sprintf((char*)txt,"gy:%06d",gyroy);
+  69   2              OLED_P6x8Str(0,6,txt);
+  70   2              sprintf((char*)txt,"gz:%06d",gyroz);
+  71   2              OLED_P6x8Str(0,7,txt);
+  72   2      
+  73   2              printf("\r\nAX: %d  ",aacx); 
+  74   2              printf("\r\nAY: %d  ",aacy);
+  75   2              printf("\r\nAZ: %d  ",aacz); 
+  76   2              printf("\r\nGX: %d  ",gyrox);
+  77   2              printf("\r\nGY: %d  ",gyroy); 
+  78   2              printf("\r\nGZ: %d  ",gyroz);
+  79   2              delayms(100);
+  80   2              printf("\r\n*********************\r\n");
+  81   2          }
+  82   1        
+  83   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    686    ----
+   CONSTANT SIZE    =    210    ----
+   XDATA SIZE       =   ----      42
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,82 @@
+C51 COMPILER V9.60.0.0   TEST_OLED                                                         07/25/2026 09:46:31 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_OLED
+OBJECT MODULE PLACED IN .\Objects\test_oled.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_oled.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.
+                    -\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_ol
+                    -ed.lst) TABS(2) OBJECT(.\Objects\test_oled.obj)
+
+line level    source
+
+   1          #include "yl_oled.h"
+   2          #include "test_oled.h"
+   3          #include "test_led.h"
+   4          #include "main.h"
+   5          
+   6          /* 不精确延时 */
+   7          extern void delayms(uint32_t ms);
+   8          
+   9          /**
+  10            * @brief    OLED 测试函数
+  11            *
+  12            * @param    无
+  13            *
+  14            * @return   无
+  15            *
+  16            * @note     无
+  17            *
+  18            * @example  Test_OLED();
+  19            *
+  20            * @date     2019/6/25 星期二
+  21            */
+  22          void Test_OLED(void)
+  23          {      
+  24   1          OLED_Init();                          //LCD初始化 
+  25   1          OLED_Show_ylLogo();                   //显示LOGO
+  26   1          delayms(2000);  
+  27   1          OLED_CLS();       
+  28   1        LED_Init();  
+  29   1          while (1)
+  30   1          {  
+  31   2              OLED_P6x8Str(0,7,"OLED 3.");         //字符串
+  32   2          delayms(1000);
+  33   2              OLED_Rectangle(0, 0, 127,62,0);      //绘制矩形
+  34   2              OLED_Rectangle(24,8,88,55,1);
+  35   2          OLED_Rectangle(32,16,80,47,1);
+  36   2          OLED_Rectangle(40,24,72,39,1);
+  37   2              delayms(1000);
+  38   2              OLED_CLS();                          //清屏
+  39   2              
+  40   2              OLED_P8x16Str(0, 0,"OLED 4.");       //显示字符串
+  41   2              OLED_P14x16Str(0,3,"北京龙邱");      //显示汉字
+  42   2              OLED_PutPixel(120,60);
+  43   2              delayms(1000);
+  44   2              OLED_CLS();                          //清屏
+  45   2              
+  46   2              OLED_Fill();                         //填充
+  47   2              delayms(1000);
+  48   2              OLED_CLS();                          //清屏 
+  49   2          LED_ColorReverse(red);     //红灯闪烁
+  50   2          delayms(100);
+  51   2              
+  52   2              //延时
+  53   2              delayms(50);
+C51 COMPILER V9.60.0.0   TEST_OLED                                                         07/25/2026 09:46:31 PAGE 2   
+
+  54   2          }
+  55   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    227    ----
+   CONSTANT SIZE    =     25    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

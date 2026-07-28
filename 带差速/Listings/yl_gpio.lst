@@ -1,0 +1,30 @@
+C51 COMPILER V9.60.0.0   YL_GPIO                                                           07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_GPIO
+OBJECT MODULE PLACED IN .\Objects\yl_gpio.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\yl_stc8\yl_gpio.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;
+                    -.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_gpi
+                    -o.lst) TABS(2) OBJECT(.\Objects\yl_gpio.obj)
+
+line level    source
+
+   1          #include "yl_gpio.h"
+   2          
+   3          
+   4          /* GPIO º¯ÊýÔÚ yl_gpio.hÖÐ */
+   5          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,227 @@
+C51 COMPILER V9.60.0.0   IRQ                                                               07/25/2026 10:04:01 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE IRQ
+OBJECT MODULE PLACED IN .\Objects\irq.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE irq.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.\STC8\yl_stc8;.\
+                    -STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\irq.lst) TABS(2) OBJECT
+                    -(.\Objects\irq.obj)
+
+line level    source
+
+   1          #include "main.h"
+   2          
+   3          /* STC8H中断表
+   4          中断源    中断向量    次序    优先级设置    优先级    中断请求位    中断允许位
+   5          INT0       0003H        0      PX0PX0H      0/1/2/3       IE0          EX0
+   6          Timer0     000BH        1      PT0,PT0H     0/1/2/3     TF0            ET0
+   7          INT1       0013H        2      PX1,PX1H     0/1/2/3     IE1            EX1
+   8          Timer1     001BH        3      PT1,PT1H     0/1/2/3     TF1            ET1
+   9          UART1      0023H        4      PS,PSH       0/1/2/3     RI || TI       ES
+  10          ADC        002BH        5      PADC,PADCH   0/1/2/3     ADC_FLAG       EADC
+  11          LVD        0033H        6      PLVD,PLVDH   0/1/2/3     LVDF           ELVD
+  12          PCA        003BH        7      PPCA,PPCAH   0/1/2/3     CCF1           ECCF1
+  13          UART2      0043H        8      PS2,PS2H     0/1/2/3     S2RI || S2TI   ES2
+  14          SPI        004BH        9      PSPI,PSPIH   0/1/2/3     SPIF           ESPI
+  15          INT2       0053H        10                  0           INT2IF         EX2
+  16          INT3       005BH        11                  0           INT3IF         EX3
+  17          Timer2     0063H        12                  0           T2IF           ET2
+  18          INT4       0083H        16     PX4,PX4H     0/1/2/3     INT4IF         EX4
+  19          UART3      008BH        17     PS3,PS3H     0/1/2/3     S3RI || S3TI   ES3
+  20          UART4      0093H        18     PS4,PS4H     0/1/2/3     S4RI || S4TI   ES4
+  21          Timer3     009BH        19                  0           T3IF           ET3
+  22          Timer4     00A3H        20                  0           T4IF           ET4
+  23          CMP        00ABH        21     PCMP,PCMPH   0/1/2/3     CMPIF          PIE|NIE
+  24          I2C        00C3H        24     PI2C,PI2CH   0/1/2/3     RXIF           ERXI
+  25          USB        00CBH        25     PUSB,PUSBH   0/1/2/3     USB Events     EUSB
+  26          PWM1       00D3H        26     PPWM1,PPWM1H 0/1/2/3     PWM1_SR        PWM1_IER
+  27          PWM2       00DDH        27     PPWM2,PPWM2H 0/1/2/3     PWM2_SR        PWM2_IER
+  28          */
+  29          
+  30          
+  31          
+  32          /* 外部中断0 中断服务函数 */
+  33          void INT0Tnterrupt()   interrupt    0
+  34          {
+  35   1        /* 用户代码 */
+  36   1        
+  37   1      }
+  38          
+  39          /* 外部中断1 中断服务函数 */
+  40          void INT1Tnterrupt()   interrupt    2
+  41          {
+  42   1        /* 用户代码 */
+  43   1        
+  44   1      }
+  45          
+  46          /* 外部中断2 中断服务函数 */
+  47          void INT2Tnterrupt()   interrupt    10
+  48          {
+  49   1        /* 用户代码 */
+  50   1        INT2_Clear();
+  51   1      }
+  52          
+  53          /* 外部中断3 中断服务函数 */
+C51 COMPILER V9.60.0.0   IRQ                                                               07/25/2026 10:04:01 PAGE 2   
+
+  54          void INT3Tnterrupt()   interrupt    11
+  55          {
+  56   1        /* 用户代码 */
+  57   1        LED_ColorReverse(blue);
+  58   1        
+  59   1        INT3_Clear();
+  60   1        
+  61   1      }
+  62          
+  63          /* 外部中断4 中断服务函数 */
+  64          void INT4Tnterrupt()   interrupt    16
+  65          {
+  66   1        /* 用户代码 */
+  67   1        INT4_Clear();
+  68   1      }
+  69          
+  70          /* 定时器0 中断服务函数 */
+  71          void TIMER0_Tnterrupt() interrupt    1
+  72          {
+  73   1        /* 用户代码 */
+  74   1        //s_timerCounter++;
+  75   1      
+  76   1      }
+  77          
+  78          /* 定时器1 中断服务函数 */
+  79          void TIMER1_Tnterrupt() interrupt    3
+  80          {
+  81   1        /* 用户代码 */
+  82   1        dianci();
+  83   1      }
+  84          
+  85          /* 定时器2 中断服务函数 */
+  86          void TIMER2_Tnterrupt() interrupt    12
+  87          {
+  88   1        /* 用户代码 */
+  89   1        TIMER2_Clear();
+  90   1      }
+  91          
+  92          /* 定时器3 中断服务函数 */
+  93          void TIMER3_Tnterrupt() interrupt    19
+  94          {
+  95   1        /* 用户代码 */
+  96   1        TIMER3_Clear();
+  97   1      }
+  98          
+  99          /* 定时器4 中断服务函数 */
+ 100          void TIMER4_Tnterrupt() interrupt    20
+ 101          {
+ 102   1        /* 用户代码 */
+ 103   1        TIMER4_Clear();
+ 104   1      }
+ 105          
+ 106          
+ 107          /* UART1 中断服务函数 */
+ 108          void UART1_Interrupt()  interrupt 4
+ 109          {
+ 110   1        if(UART1_TxIsOk())
+ 111   1        {
+ 112   2          // 发送一个字符完成中断
+ 113   2          /* 用户代码 */
+ 114   2          
+ 115   2          uart1Busy = 0;     //清除正在发送标志
+C51 COMPILER V9.60.0.0   IRQ                                                               07/25/2026 10:04:01 PAGE 3   
+
+ 116   2          Uart1_TxClear();   //清除中断标志位
+ 117   2        }
+ 118   1        if(UART1_RxIsOk())
+ 119   1        {
+ 120   2          // 接收一个字符完成中断
+ 121   2          /* 用户代码 */
+ 122   2          
+ 123   2          
+ 124   2          Uart1_RxClear();   //清除中断标志位
+ 125   2        }
+ 126   1      }
+ 127          
+ 128          /* UART2 中断服务函数 */
+ 129          void UART2_Interrupt()  interrupt 8
+ 130          {
+ 131   1        if(UART2_TxIsOk())
+ 132   1        {
+ 133   2          // 发送一个字符完成中断
+ 134   2          /* 用户代码 */
+ 135   2          
+ 136   2          uart2Busy = 0;     //清除正在发送标志
+ 137   2          Uart2_TxClear();   //清除中断标志位
+ 138   2        }
+ 139   1        if(UART2_RxIsOk())
+ 140   1        {
+ 141   2          // 接收一个字符完成中断
+ 142   2          /* 用户代码 */
+ 143   2          
+ 144   2          Uart2_RxClear();   //清除中断标志位
+ 145   2        }
+ 146   1      }
+ 147          
+ 148          /* UART3 中断服务函数 */
+ 149          void UART3_Interrupt()  interrupt 17
+ 150          {
+ 151   1        if(UART3_TxIsOk())
+ 152   1        {
+ 153   2          // 发送一个字符完成中断
+ 154   2          /* 用户代码 */
+ 155   2          
+ 156   2          uart3Busy = 0;     //清除正在发送标志
+ 157   2          Uart3_TxClear();   //清除中断标志位
+ 158   2        }
+ 159   1        if(UART3_RxIsOk())
+ 160   1        {
+ 161   2          // 接收一个字符完成中断
+ 162   2          /* 用户代码 */
+ 163   2      
+ 164   2          
+ 165   2          Uart3_RxClear();   //清除中断标志位
+ 166   2        }
+ 167   1      }
+ 168          
+ 169          /* UART1 中断服务函数 */
+ 170          void UART4_Interrupt()  interrupt 18
+ 171          {
+ 172   1        if(UART4_TxIsOk())
+ 173   1        {
+ 174   2          // 发送一个字符完成中断
+ 175   2          /* 用户代码 */
+ 176   2          
+ 177   2          uart4Busy = 0;     //清除正在发送标志
+C51 COMPILER V9.60.0.0   IRQ                                                               07/25/2026 10:04:01 PAGE 4   
+
+ 178   2          Uart4_TxClear();   //清除中断标志位
+ 179   2        }
+ 180   1        if(UART4_RxIsOk())
+ 181   1        {
+ 182   2          // 接收一个字符完成中断
+ 183   2          /* 用户代码 */
+ 184   2          
+ 185   2          Uart4_RxClear();   //清除中断标志位
+ 186   2        }
+ 187   1      }
+ 188          
+ 189          /* 定时器1 中断服务函数 */
+ 190          void ADC_Tnterrupt() interrupt    5
+ 191          {
+ 192   1        /* 用户代码 */
+ 193   1        ADC_Clear();           //清除中断标志位
+ 194   1      }
+ 195          
+ 196          /* 其他中断服务函数，如有需要 请自行添加 */
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    370    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

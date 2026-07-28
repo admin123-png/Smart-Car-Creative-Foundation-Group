@@ -1,0 +1,725 @@
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE main.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.\STC8\yl_stc8;.
+                    -\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\main.lst) TABS(2) OBJE
+                    -CT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include "main.h"                          // 主头文件，包含硬件驱动基础定义
+   2          /* 测试函数头文件 */
+   3          #include "test_adc.h"                       // ADC驱动头文件（电感采集）
+   4          #include "test_enc.h"                       // 编码器驱动头文件（速度检测）
+   5          #include "test_exti.h"                      // 外部中断驱动头文件
+   6          #include "test_timer.h"                     // 定时器驱动头文件（5ms中断）
+   7          #include "test_uart.h"                      // 串口驱动头文件（通信）
+   8          #include "test_eeprom.h"                    // EEPROM驱动头文件（参数存储）
+   9          #include "test_mpu6050.h"                   // MPU6050陀螺仪驱动头文件
+  10          #include "test_icm20602.h"                  // ICM20602陀螺仪驱动头文件
+  11          #include "test_9ax.h"                       // 九轴传感器驱动头文件
+  12          #include "test_ano_dt.h"                    // 匿名数传驱动头文件
+  13          #include "test_key.h"                       // 按键驱动头文件
+  14          #include "test_led.h"                       // LED驱动头文件
+  15          #include "test_oled.h"                      // OLED显示驱动头文件
+  16          #include "test_pwm.h"                       // PWM驱动头文件（电机/舵机）
+  17          #include "test_ccd.h"                       // CCD摄像头驱动头文件
+  18          #include "test_lsm6dsr.h"                   // LSM6DSR陀螺仪驱动头文件
+  19          #include <stdlib.h>                         // 标准库（abs绝对值函数）2026/7/22
+  20          
+  21          #define FILTER_COEFF  0.6f   // 一阶低通滤波系数：0.4~0.8，越小越平滑，越大响应越快
+  22          #define DEAD_ZONE     8      // 死区范围：±8，偏差小于此值时强制归零，消除小幅抖�
+             -�
+  23          
+  24          
+  25          /**
+  26           * @brief 毫秒级软件延时函数
+  27           * @param ms 延时毫秒数
+  28           * @note 使用xdata存储临时变量，利用外部RAM节省内部资源
+  29           */
+  30          void delayms(uint32_t ms)  
+  31          {
+  32   1          while(ms--)                 // 外层循环：毫秒数递减
+  33   1          {
+  34   2              uint16_t xdata i = 300; // 内层循环次数，决定1ms的延时长度
+  35   2              while(i--)              // 内层循环：消耗时间
+  36   2              {
+  37   3                  NOP(50);            // 执行50次空操作，进一步增加延时
+  38   3              }
+  39   2          }
+  40   1      }
+  41          
+  42          // 舵机参数定义
+  43          #define Servo_Delta 150            // 舵机左右转动的最大偏移量，与舵机型号、拉杆长�
+             -�有关
+  44          #define Servo_Left_Max   (Servo_Center_Mid+Servo_Delta)  // 舵机左转极限值（中心+偏移）
+  45          #define Servo_Right_Min  (Servo_Center_Mid-Servo_Delta)  // 舵机右转极限值（中心-偏移）
+  46          
+  47          // ==================== 传感器数据变量 ====================
+  48          unsigned int  diangan[4];           // 4路电感原始ADC值（0~4095）
+  49          short leftP=0,leftV=0,rightV=0,rightP=0;  // 归一化后电感值（0~100）：V=垂直方向，P=水平�
+             -��向
+  50          short TempAngle_P = 0,Last_TempAngle_P=0;   // 水平偏差（当前值、上次值）
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 2   
+
+  51          short TempAngle_V = 0,Last_TempAngle_V=0;   // 垂直偏差（当前值、上次值）
+  52          short Error_P=0,Error_V=0;                  // 偏差微分值（用于PID的D项）
+  53          
+  54          // ==================== 电机控制变量 ====================
+  55          short MotorDuty1=0;          // 左电机PWM占空比（正值前进，负值后退）
+  56          short MotorDuty2=0;          // 右电机PWM占空比（正值前进，负值后退）
+  57          
+  58          // ==================== PID参数 ====================
+  59          float DJ_KP1=0.5,DJ_KD1=0.5,DJ_V1 = 0.00;  // 直道PD参数：KP=比例系数，KD=微分系数
+  60          float DJ_KP2=1.5,DJ_KD2=0.6,DJ_V2 = 0.00;  // 弯道PD参数：增大KP和KD提高响应速度
+  61          short ServoDuty=0,Last_ServoDuty=0;         // 舵机输出值（相对于中位的偏移量）
+  62          
+  63          // ==================== 状态标志变量 ====================
+  64          short Err_speed = 0;                    // 转弯差速量
+  65          short S_curve=0,Straight=0,Stop=0;      // 路况标志：S_curve=弯道，Straight=直道，Stop=停车
+  66          short devi_fig=0;                       // 当前状态编号（0~8），用于steering_control的switch�
+             -�断
+  67          static char is_straight = 1;            // 带滞回的直道标志：0=弯道，1=直道，上电默认�
+             -�道
+  68          short time = 0;                         // 时间计数器（未使用）
+  69          
+  70          // ==================== 按键与调试变量 ====================
+  71          short key_flag= 0;                      // 按键标志（未使用）
+  72          short zhi_wan = 25;                     // 直弯判断阈值（已被滞回逻辑替代，保留兼容）
+  73          short xiao_da = 1;                      // 小大弯判断阈值（未使用）
+  74          short motor_flag = 1;                   // 电机使能开关：1=使能，0=禁用（安全保护）
+  75          short jiemian = 0;                      // OLED显示界面编号：0=直道参数，1=弯道参数，2=�
+             -�值
+  76          
+  77          // ==================== 圆环相关变量 ====================
+  78          //short DJ_KP4=1.8,DJ_KD4=0.0;           // 备用圆环PID参数（已注释）
+  79          short DJ_KP5=2.7  ,DJ_KD5=0.0;          // 圆环内部比例系数（积分法P项）
+  80          short DJ_KP6=2.0,DJ_KD6=0.0;            // 出圆环比例系数（纯P控制）
+  81          short DJ_KP7=1.5,DJ_KD7=0.0;            // 备用参数（未使用）
+  82          
+  83          // 圆环状态机标志位
+  84          short Round=0;         // 圆环总标志：0=无圆环，1=检测到圆环
+  85          short Round_In=0;      // 进入圆环标志：0=未进入，1=已进入
+  86          short Rounding=0;      // 圆环中标志：0=不在圆环中，1=在圆环中（当前未使用）
+  87          short Round_Out=0;     // 出圆环标志：0=未出，1=已出
+  88          short Round_Oflag=0;   // 圆环状态细分：0=初始，1=检测到入口，2=进入内部
+  89          
+  90          short infrared =0;     // 光电传感器标志位（未使用）
+  91          
+  92          // 积分法入环变量（核心！）
+  93          float Round_Integral = 0.0f;   // 积分累加器，持续累加偏差驱动转向
+  94          float Round_KI = 0.9f;         // 积分系数，决定积分速度（0.3~1.5）
+  95          short Round_Int_Max = 200;     // 积分上限，防止积分饱和导致转向过度
+  96          short Round_Int_Min = -200;    // 积分下限
+  97          
+  98          // ==================== 函数声明 ====================
+  99          void InductorNormal (void);              // 电感采集与归一化函数
+ 100          void Discern(void);                      // 赛道元素识别函数（状态机）
+ 101          void steering_control(void);             // 转向控制函数（PID计算）
+ 102          void OLED_show(void);                    // OLED显示函数（调试信息）
+ 103          void MotorCtrl (int16_t duty1,int16_t duty2);  // 电机控制函数
+ 104          void Key_Scan(void);                     // 按键扫描函数（参数调节）
+ 105          
+ 106          /**
+ 107           * @brief 主函数：系统初始化 + 主循环
+ 108           * @note 核心控制逻辑在定时器1中断中执行（dianci函数，每5ms）
+ 109           *       主循环仅处理按键扫描和OLED显示
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 3   
+
+ 110           */
+ 111          void main()
+ 112          {
+ 113   1          char txt[36] = {0};  // OLED显示临时字符串缓冲
+ 114   1          
+ 115   1          // 系统配置说明（STC8单片机注意事项）
+ 116   1          // 1. 系统时钟默认使用ISP软件设置的IRC频率，修改需同步stc8.h中的MAIN_Fosc
+ 117   1          // 2. 单片机栈大小有限，尽量使用全局变量
+ 118   1          // 3. 局部变量需在函数开头声明
+ 119   1          // 4. P54默认为复位引脚，设为普通IO需改RSTCFG=0x00
+ 120   1          // 5. UART收发使用串口中断，需开启总中断
+ 121   1          
+ 122   1          RSTCFG = 0x50;       // 复位寄存器配置：P54用作复位引脚
+ 123   1          EA = 1;              // 开启总中断（必须在初始化外设前开启）
+ 124   1          
+ 125   1          // ==================== 外设初始化 ====================
+ 126   1          LED_Init();          // LED初始化（指示灯）
+ 127   1          KEY_Init();          // 按键初始化（参数调节）
+ 128   1          OLED_Init();         // OLED显示屏初始化
+ 129   1          delayms(500);       // 等待OLED稳定（500ms）
+ 130   1          OLED_CLS();          // 清屏（清除初始化残留画面）
+ 131   1          
+ 132   1          // ==================== 电机和舵机PWM初始化 ====================
+ 133   1          // 参数：(定时器编号, PWM通道, 频率Hz, 初始占空比)
+ 134   1          PWM_Init(0, 0, 12500, 0);   // 左电机正转通道（P10），12500Hz
+ 135   1          PWM_Init(1, 1, 12500, 0);   // 左电机反转通道（P22），12500Hz
+ 136   1          PWM_Init(1, 2, 12500, 0);   // 右电机正转通道（P24），12500Hz
+ 137   1          PWM_Init(1, 3, 12500, 0);   // 右电机反转通道（P26），12500Hz
+ 138   1          PWM_Init(0, 7, 50, Servo_Center_Mid);  // 舵机通道（P17），50Hz，初始中位
+ 139   1          
+ 140   1          // ==================== 传感器初始化 ====================
+ 141   1          ADC8_Init() ;       // ADC8通道初始化（P00，左垂直电感）
+ 142   1          ADC9_Init() ;       // ADC9通道初始化（P01，左水平电感）
+ 143   1          ADC10_Init();       // ADC10通道初始化（P02，右水平电感）
+ 144   1          ADC11_Init();       // ADC11通道初始化（P03，右垂直电感）
+ 145   1          
+ 146   1          PIN_InitStandard(1, 1);   // P11初始化（光电管方向管脚）
+ 147   1          PIN_InitStandard(3, 7);   // P37初始化（干簧管方向管脚）
+ 148   1          PIN_InitPushPull(1, 6);   // P16初始化（蜂鸣器，推挽输出）
+ 149   1          
+ 150   1          // ==================== 定时器中断初始化 ====================
+ 151   1          TIMER1_Init(5000);  // 定时器1初始化，5ms中断周期（核心控制周期）
+ 152   1          
+ 153   1          // ==================== 主循环 ====================
+ 154   1          // 主循环仅处理人机交互，核心控制逻辑在定时器中断中执行
+ 155   1          while(1)
+ 156   1          { 
+ 157   2              Key_Scan();        // 按键扫描（调节PID参数）
+ 158   2              OLED_show();       // OLED显示（调试信息）
+ 159   2              // 注意：主循环中没有延时，按键扫描内部有100ms消抖延时
+ 160   2          }
+ 161   1      }
+ 162          
+ 163          /**
+ 164           * @brief 核心控制函数：每5ms由定时器1中断调用
+ 165           * @note 执行顺序：采集电感 → 识别赛道 → 计算控制量 → 输出控制信号
+ 166           */
+ 167          void dianci(void)
+ 168          {
+ 169   1          InductorNormal();                      // 步骤1：采集4路电感ADC值，归一化，计算偏差�
+             -��滤波+死区）
+ 170   1          Discern();                             // 步骤2：识别赛道元素（直道/弯道/圆环），设
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 4   
+
+             -置状态标志
+ 171   1          steering_control();                    // 步骤3：根据状态计算舵机和电机控制量（PID/�
+             -��分法）
+ 172   1          
+ 173   1          PWM_SetDuty(0, 7, Servo_Center_Mid + ServoDuty);  // 步骤4：输出舵机控制信号（中位+偏�
+             -�）
+ 174   1          MotorCtrl(MotorDuty1, MotorDuty2);                 // 步骤5：输出电机控制信号（左右轮�
+             -�空比）
+ 175   1      }
+ 176          
+ 177          /**
+ 178           * @brief 赛道元素识别函数（状态机）
+ 179           * @note 根据4路电感值判断当前路况，设置状态标志devi_fig
+ 180           *       优先级：停车 > 圆环 > 直道/弯道
+ 181           */
+ 182          void Discern(void)
+ 183          {
+ 184   1          // ==================== 1. 停车检测（最高优先级）====================
+ 185   1          if(leftV < 3 && rightV < 3)  // 左右垂直传感器都接近0，说明冲出赛道
+ 186   1          {
+ 187   2              Round = 0;      // 清除圆环标志
+ 188   2              Straight = 0;   // 清除直道标志
+ 189   2              S_curve = 0;    // 清除弯道标志
+ 190   2              Stop = 1;       // 设置停车标志
+ 191   2          }
+ 192   1          
+ 193   1          // ==================== 2. 圆环入口检测 ====================
+ 194   1          // 条件：右侧两个传感器(rightP, rightV)同时下降，且是首次检测
+ 195   1          else if((rightP < 30) && (rightV < 30) && Round==0 && Round_Oflag==0)
+ 196   1          {
+ 197   2              Round = 1;           // 标记检测到圆环
+ 198   2              Round_Oflag = 1;     // 圆环状态：检测到入口
+ 199   2          }
+ 200   1          
+ 201   1          // ==================== 3. 直道/弯道判断（带滞回的状态机）===================
+ 202   1          // 仅在非圆环状态时执行（Round == 0）
+ 203   1          else if(Round == 0)
+ 204   1          {
+ 205   2              if(is_straight)  // 当前是直道状态
+ 206   2              {
+ 207   3                  // 直道切弯道：提前切换，防止冲出赛道
+ 208   3                  // 条件：任一侧传感器值下降，或左右偏差过大
+ 209   3                  if((leftV < 30) || (rightV < 25) || (abs(leftV - rightV) > 25))
+ 210   3                  {
+ 211   4                      is_straight = 0;  // 切换到弯道状态
+ 212   4                      Straight = 0;     // 清除直道标志
+ 213   4                      S_curve = 1;      // 设置弯道标志
+ 214   4                  }
+ 215   3              }
+ 216   2              else  // 当前是弯道状态
+ 217   2              {
+ 218   3                  // 弯道切直道：需要更高的阈值才切换，防止频繁抖动（滞回）
+ 219   3                  // 条件：两侧传感器值都足够高，且左右偏差小
+ 220   3                  if((leftV > 35) && (rightV > 35) && (abs(leftV - rightV) < 15))
+ 221   3                  {
+ 222   4                      is_straight = 1;  // 切换回直道状态
+ 223   4                      Straight = 1;     // 设置直道标志
+ 224   4                      S_curve = 0;      // 清除弯道标志
+ 225   4                  }
+ 226   3              }
+ 227   2          }
+ 228   1          
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 5   
+
+ 229   1          // ==================== 4. 圆环状态机 ====================
+ 230   1          // 阶段1：检测到圆环入口，等待进入
+ 231   1          if(Round==1 && Round_In==0 && Round_Oflag==1)
+ 232   1          {
+ 233   2              P(1,6) = 1;         // 蜂鸣器响（提示检测到圆环）
+ 234   2              Straight = 1;       // 暂时按直道行驶
+ 235   2              S_curve = 0;
+ 236   2              Stop = 0;
+ 237   2              
+ 238   2              // 进入圆环条件：右垂直传感器下降（离开黑线），左垂直仍有信号
+ 239   2              if((rightV < 20) && (leftV > 30))
+ 240   2              {
+ 241   3                  Round_Oflag = 2;         // 圆环状态：进入内部
+ 242   3                  Round_In = 1;            // 标记已进入圆环
+ 243   3                  Straight = 0;            // 不再是直道
+ 244   3                  S_curve = 0;
+ 245   3                  Stop = 0;
+ 246   3                  Round_Integral = 0.0f;   // 关键！重置积分器，准备积分法控制
+ 247   3              }
+ 248   2          }
+ 249   1          // 阶段2：圆环内部（积分法处理）
+ 250   1          else if(Round==1 && Round_In==1 && Round_Oflag==2)
+ 251   1          {
+ 252   2              P(1,6) = 0;         // 蜂鸣器关闭
+ 253   2              
+ 254   2              // 出圆环条件：左垂直传感器骤升（重新检测到黑线），右垂直仍低
+ 255   2              if((leftV > 70) && (rightV < 20))
+ 256   2              {
+ 257   3                  Round_Out = 1;       // 标记出圆环
+ 258   3                  P(1,6) = 1;          // 蜂鸣器响（提示出圆环）
+ 259   3                  
+ 260   3                  // 重置所有圆环标志，恢复正常循迹
+ 261   3                  Round = 0;
+ 262   3                  Round_In = 0;
+ 263   3                  Rounding = 0;
+ 264   3                  Round_Out = 0;
+ 265   3                  Round_Oflag = 0;
+ 266   3                  Round_Integral = 0.0f;  // 重置积分器
+ 267   3              }
+ 268   2          }
+ 269   1          // 阶段3：备用出圆环逻辑（Rounding状态，当前未使用）
+ 270   1          else if(Round==1 && Rounding==1 && (leftV > 70) && (rightV < 20))
+ 271   1          {
+ 272   2              Round_Out = 1;
+ 273   2              P(1,6) = 1;
+ 274   2              if(Round_Out == 1)
+ 275   2              {
+ 276   3                  // 同上，重置所有标志位
+ 277   3                  Round = 0;
+ 278   3                  Round_In = 0;
+ 279   3                  Rounding = 0;
+ 280   3              Round_Out = 0;
+ 281   3                  Round_Oflag = 0;
+ 282   3                  Round_Integral = 0.0f;  // 重置积分器
+ 283   3              }
+ 284   2          }
+ 285   1          
+ 286   1          // ==================== 5. 状态编号映射 ====================
+ 287   1          // 将各种标志位映射为唯一的状态编号，供steering_control的switch使用
+ 288   1          if(Straight == 1)
+ 289   1              devi_fig = 0;        // 状态0：直道
+ 290   1          else if(S_curve == 1)
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 6   
+
+ 291   1              devi_fig = 1;        // 状态1：弯道
+ 292   1          else if(Stop == 1)
+ 293   1              devi_fig = 3;        // 状态3：停车
+ 294   1          else if(Round_In == 1)
+ 295   1              devi_fig = 4;        // 状态4：进圆环
+ 296   1          else if(Rounding == 1)
+ 297   1              devi_fig = 5;        // 状态5：圆环中（当前未使用）
+ 298   1          else if(Round_Out == 1)
+ 299   1              devi_fig = 6;        // 状态6：出圆环
+ 300   1          else if(Round_Oflag == 1)
+ 301   1              devi_fig = 7;        // 状态7：检测到圆环入口
+ 302   1      }
+ 303          
+ 304          /**
+ 305           * @brief 转向控制函数（PID计算 + 电机差速）
+ 306           * @note 根据devi_fig状态编号计算舵机和电机控制量
+ 307           *       舵机：PD控制（直道/弯道）或PI积分法（圆环）
+ 308           *       电机：基础速度 ± 差速
+ 309           */
+ 310          void steering_control(void)
+ 311          {
+ 312   1          // ===== 局部变量声明（Keil C51 要求放在函数开头） =====
+ 313   1          int base_speed;          // 基础速度（根据路况选择）
+ 314   1          int diff;                // 差速量（与舵机转角成正比）
+ 315   1      
+ 316   1          // ===== 1. 舵机控制（根据状态选择不同控制算法） =====
+ 317   1          switch(devi_fig)
+ 318   1          {
+ 319   2              case 0:  // 状态0：直道 → PD控制
+ 320   2                  // ServoDuty = 比例项(P) + 微分项(D)
+ 321   2                  // TempAngle_V：当前水平偏差，DJ_KP1：直道比例系数
+ 322   2                  // Error_V：偏差微分（当前-上次），DJ_KD1：直道微分系数
+ 323   2                  ServoDuty = (int)(TempAngle_V * DJ_KP1 + Error_V * DJ_KD1);
+ 324   2                  break;
+ 325   2      
+ 326   2              case 1:  // 状态1：弯道 → PD控制（参数更大）
+ 327   2                  // DJ_KP2和DJ_KD2比直道大，提高响应速度
+ 328   2                  ServoDuty = (int)(TempAngle_V * DJ_KP2 + Error_V * DJ_KD2);
+ 329   2                  break;
+ 330   2      
+ 331   2              case 3:  // 状态3：停车 → 舵机回中
+ 332   2                  ServoDuty = 0;  // 舵机回到中位，不转向
+ 333   2                  break;
+ 334   2      
+ 335   2              case 4:  // 状态4：进圆环 → 积分法（PI控制）
+ 336   2                  // 积分累加：每5ms执行一次，持续累加偏差
+ 337   2                  Round_Integral += (float)TempAngle_V * Round_KI;
+ 338   2                  // 积分限幅：防止积分饱和导致转向过度
+ 339   2                  if (Round_Integral > Round_Int_Max) Round_Integral = Round_Int_Max;
+ 340   2                  if (Round_Integral < Round_Int_Min) Round_Integral = Round_Int_Min;
+ 341   2                  // 舵机输出 = 比例控制(P) + 积分控制(I)
+ 342   2                  // 积分器持续累积偏差，驱动舵机持续转向
+ 343   2                  ServoDuty = (int)(TempAngle_V * DJ_KP5 + Round_Integral);
+ 344   2                  break;
+ 345   2      
+ 346   2              case 5:  // 状态5：圆环中 → 积分法（PI控制）
+ 347   2                  // 持续积分累加（与进圆环逻辑相同）
+ 348   2                  Round_Integral += (float)TempAngle_V * Round_KI;
+ 349   2                  // 积分限幅
+ 350   2                  if (Round_Integral > Round_Int_Max) Round_Integral = Round_Int_Max;
+ 351   2                  if (Round_Integral < Round_Int_Min) Round_Integral = Round_Int_Min;
+ 352   2                  // 舵机输出 = 比例控制 + 积分控制
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 7   
+
+ 353   2                  ServoDuty = (int)(TempAngle_V * DJ_KP5 + Round_Integral);
+ 354   2                  break;
+ 355   2      
+ 356   2              case 6:  // 状态6：出圆环 → 纯P控制
+ 357   2                  // 恢复正常循迹，只用比例控制
+ 358   2                  ServoDuty = (int)(TempAngle_V * DJ_KP6);
+ 359   2                  break;
+ 360   2      
+ 361   2              case 7:  // 状态7：检测到圆环入口 → 预转向
+ 362   2                  ServoDuty = -30;  // 小幅右转，准备进入圆环
+ 363   2                  break;
+ 364   2      
+ 365   2              case 8:  // 状态8：备用（左转预转向）
+ 366   2                  ServoDuty = 30;   // 小幅左转
+ 367   2                  break;
+ 368   2      
+ 369   2              default:  // 未知状态 → 舵机回中
+ 370   2                  ServoDuty = 0;
+ 371   2                  break;
+ 372   2          }
+ 373   1      
+ 374   1          // 舵机输出限幅：防止舵机转角超过机械极限
+ 375   1          if (ServoDuty > Servo_Delta)  ServoDuty = Servo_Delta;   // 左转极限
+ 376   1          if (ServoDuty < -Servo_Delta) ServoDuty = -Servo_Delta;  // 右转极限
+ 377   1      
+ 378   1      
+ 379   1          // ===== 2. 电机控制 =====
+ 380   1          // 2.1 停车优先：停车标志为1时，直接停止电机
+ 381   1          if (Stop == 1) {
+ 382   2              MotorDuty1 = 0;
+ 383   2              MotorDuty2 = 0;
+ 384   2              return;
+ 385   2          }
+ 386   1      
+ 387   1          // 2.2 正常行驶：根据直弯选择基础速度
+ 388   1          // 负数表示前进方向（与MotorCtrl中正负定义一致）
+ 389   1          if (S_curve == 1) {
+ 390   2              base_speed = -1000;   // 弯道减速，避免冲出赛道
+ 391   2          } else {
+ 392   2              base_speed = -1700;   // 直道全速，提高速度
+ 393   2          }
+ 394   1      
+ 395   1          // 2.3 计算差速量：与舵机转角成正比
+ 396   1          // 系数0.2可调整（0.2~0.5），越大差速效果越强，转弯越灵敏
+ 397   1          diff = (int)(ServoDuty * 0.2);
+ 398   1      
+ 399   1          // 2.4 最终电机占空比 = 基础速度 ± 差速
+ 400   1          // 左转时：ServoDuty>0，左轮慢(base_speed+diff更接近0)，右轮快(base_speed-diff更负)
+ 401   1          // 右转时：ServoDuty<0，左轮快，右轮慢
+ 402   1          MotorDuty1 = base_speed + diff;   // 左轮占空比
+ 403   1          MotorDuty2 = base_speed - diff;   // 右轮占空比
+ 404   1      
+ 405   1          // 2.5 安全开关：motor_flag=0时禁用电机（紧急停车保护）
+ 406   1          if (motor_flag == 0) {
+ 407   2              MotorDuty1 = 0;
+ 408   2              MotorDuty2 = 0;
+ 409   2          }
+ 410   1      }
+ 411          
+ 412          /**
+ 413           * @brief 按键扫描函数（参数调节）
+ 414           * @note 三个按键功能：
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 8   
+
+ 415           *       按键1：切换显示界面（0→1→2→0）
+ 416           *       按键2：增加当前界面的参数
+ 417           *       按键3：减少当前界面的参数
+ 418           */
+ 419          void Key_Scan(void)
+ 420          {
+ 421   1          char key_value = 0;       // 按键值缓冲
+ 422   1          key_value = KEY_Read(1);  // 读取按键值（1/2/3分别对应三个按键）
+ 423   1          
+ 424   1          // ========== 按键1：切换界面 ==========
+ 425   1          if(key_value == 1)
+ 426   1          {
+ 427   2              if(jiemian == 0)
+ 428   2                  jiemian = 1;      // 界面0→界面1
+ 429   2              else if(jiemian == 1)
+ 430   2                  jiemian = 2;      // 界面1→界面2
+ 431   2              else if(jiemian == 2)
+ 432   2                  jiemian = 0;      // 界面2→界面0（循环）
+ 433   2          }
+ 434   1          // ========== 按键2：增加参数 ==========
+ 435   1          else if(key_value == 2)
+ 436   1          {
+ 437   2              if(jiemian == 0)
+ 438   2                  DJ_KP1 += 0.1;    // 界面0：增加直道KP参数
+ 439   2              else if(jiemian == 1)
+ 440   2                  DJ_KP2 += 0.1;    // 界面1：增加弯道KP参数
+ 441   2              else if(jiemian == 2)
+ 442   2                  zhi_wan += 1;     // 界面2：增加直弯阈值（已被滞回逻辑替代）
+ 443   2          }
+ 444   1        // ========== 按键3：减少参数 ==========
+ 445   1          else if(key_value == 3)
+ 446   1          {
+ 447   2              if(jiemian == 0)
+ 448   2                  DJ_KP1 -= 0.1;    // 界面0：减少直道KP参数
+ 449   2              else if(jiemian == 1)
+ 450   2                  DJ_KP2 -= 0.1;    // 界面1：减少弯道KP参数
+ 451   2              else if(jiemian == 2)
+ 452   2                  zhi_wan -= 1;     // 界面2：减少直弯阈值
+ 453   2          }
+ 454   1          
+ 455   1          delayms(100);  // 按键消抖延时（100ms），防止一次按键触发多次
+ 456   1      }
+ 457          
+ 458          /**
+ 459           * @brief OLED显示函数（调试信息）
+ 460           * @note 8行显示内容：
+ 461           *       第0行：电感原始ADC值
+ 462           *       第1行：归一化后电感值（leftV, leftP, rightP, rightV）
+ 463           *       第2行：水平偏差和垂直偏差（TempAngle_V, TempAngle_P）
+ 464           *       第3行：电机PWM占空比（MotorDuty1, MotorDuty2）
+ 465           *       第4行：当前状态编号（devi_fig）
+ 466           *       第5行：直道PID参数（DJ_KP1, DJ_KD1）+ 界面编号
+ 467           *       第6行：弯道PID参数（DJ_KP2, DJ_KD2）+ 直弯阈值
+ 468           *       第7行：圆环参数（Round标志, KI系数, 积分值）
+ 469           */
+ 470          void OLED_show(void)
+ 471          {
+ 472   1          char txt[30];  // 显示缓冲区
+ 473   1          
+ 474   1          sprintf(txt,"%4d %4d %4d %4d    ", diangan[0],diangan[1],diangan[2],diangan[3]);  // 第0行：电感�
+             -��始ADC值
+ 475   1          OLED_P6x8Str(0,0,(u8*)txt);
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 9   
+
+ 476   1          
+ 477   1          sprintf(txt,"L:%03d %03d %03d %03d", leftV,leftP,rightP,rightV);  // 第1行：归一化后电感值
+ 478   1          OLED_P6x8Str(0,1,(u8*)txt);
+ 479   1          
+ 480   1          sprintf(txt,"T:%04d %04d", TempAngle_V, TempAngle_P);  // 第2行：水平/垂直偏差
+ 481   1          OLED_P6x8Str(0,2,(u8*)txt);
+ 482   1          
+ 483   1          sprintf(txt,"PWM:%04d %04d ", MotorDuty1, MotorDuty2);  // 第3行：电机PWM值
+ 484   1          OLED_P6x8Str(0,3,(u8*)txt);
+ 485   1          
+ 486   1          sprintf(txt,"flag:%3d ", devi_fig);  // 第4行：状态标志编号
+ 487   1          OLED_P6x8Str(0,4,(u8*)txt);
+ 488   1          
+ 489   1          sprintf(txt,"P1:%1.1f  %1.3f  %d   ", DJ_KP1, DJ_KD1, jiemian);  // 第5行：直道参数+界面
+ 490   1          OLED_P6x8Str(0,5,(u8*)txt);
+ 491   1          
+ 492   1          sprintf(txt,"P2:%1.1f  %1.3f   %d  ", DJ_KP2, DJ_KD2, zhi_wan);  // 第6行：弯道参数+阈值
+ 493   1          OLED_P6x8Str(0,6,(u8*)txt);
+ 494   1          
+ 495   1          sprintf(txt,"Round:%d KI:%1.1f Int:%5.1f", Round, Round_KI, Round_Integral);  // 第7行：圆环参�
+             -�
+ 496   1          OLED_P6x8Str(0,7,(u8*)txt);
+ 497   1      }
+ 498          
+ 499          /*void InductorNormal (void)
+ 500          {
+ 501              ADC_GetValue(8,diangan[0]);     // 读取ADC8通道值  P00
+ 502              ADC_GetValue(9,diangan[1]);     // 读取ADC9通道值   P01
+ 503              ADC_GetValue(10,diangan[2]);    // 读取ADC10通道值 P02
+ 504              ADC_GetValue(11,diangan[3]);    // 读取ADC11通道值 P03
+ 505              
+ 506              leftV =  (float)(diangan[0] - 100.0) / (1800.0 - 100.0) * 100.0;    // 电感归一化
+ 507              leftP =  (float)(diangan[1] - 100.0) / (1800.0 - 100.0) * 100.0;    // 电感归一化
+ 508              rightP = (float)(diangan[2] - 100.0) / (1800.0 - 100.0) * 100.0;    // 电感归一化
+ 509              rightV = (float)(diangan[3] - 100.0) / (1800.0 - 100.0) * 100.0;    // 电感归一化      
+ 510          
+ 511              leftP = (leftP < 0) ? 0 : leftP;            //归一化后限制输出幅度
+ 512              leftP = (leftP > 100) ? 100 : leftP;        //归一化后限制输出幅度
+ 513              rightV = (rightV < 0) ? 0 : rightV;         //归一化后限制输出幅度
+ 514              rightV = (rightV > 100) ? 100 : rightV;     //归一化后限制输出幅度
+ 515              leftV = (leftV < 0) ? 0 : leftV;            //归一化后限制输出幅度
+ 516              leftV = (leftV > 100) ? 100 : leftV;        //归一化后限制输出幅度
+ 517              rightP = (rightP < 0) ? 0 : rightP;         //归一化后限制输出幅度
+ 518              rightP = (rightP > 100) ? 100 : rightP;     //归一化后限制输出幅度  
+ 519              
+ 520              // 防止除以零：当传感器值都为0时，设置默认偏差
+ 521              if((leftV + rightV) > 0)
+ 522                TempAngle_V=(leftV-rightV)*100/(leftV+rightV);  // 差比和计算水平偏差
+ 523              else
+ 524                TempAngle_V = 0;                  // 传感器未检测到信号时默认无偏差
+ 525              Error_V = TempAngle_V-Last_TempAngle_V;         // 水平偏差微分
+ 526              
+ 527              if (TempAngle_V > -3 && TempAngle_V < 3)  // 死区设为 ±3
+ 528          {
+ 529              TempAngle_V = 0;
+ 530          }
+ 531              
+ 532              Last_TempAngle_V = TempAngle_V;                 // 记忆水平偏差
+ 533              
+ 534              if((leftP + rightP) > 0)
+ 535                TempAngle_P=(leftP-rightP)*100/(leftP+rightP);  // 垂直偏差
+ 536              else
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 10  
+
+ 537                TempAngle_P = 0;                  // 传感器未检测到信号时默认无偏差
+ 538              Error_P = TempAngle_P-Last_TempAngle_P;         // 垂直偏差微分
+ 539              Last_TempAngle_P = TempAngle_P;                 // 记忆垂直偏差
+ 540          }*/
+ 541          /**
+ 542           * @brief 电感数据处理函数（采集 + 归一化 + 偏差计算）
+ 543           * @note 每5ms由dianci函数调用，执行步骤：
+ 544           *       1. ADC采集4路电感原始值
+ 545           *       2. 归一化到0~100范围
+ 546           *       3. 计算水平偏差（差比和算法）+ 一阶低通滤波 + 死区处理
+ 547           *       4. 计算垂直偏差（同样处理）
+ 548           *       5. 计算微分（用于PID的D项）
+ 549           */
+ 550          void InductorNormal (void)
+ 551          {
+ 552   1          // ===== 1. 局部变量声明（Keil C51 要求放在函数开头） =====
+ 553   1          static float filtered_V = 0;   // 水平偏差滤波记忆值（静态变量，保留上次值）
+ 554   1          static float filtered_P = 0;   // 垂直偏差滤波记忆值（静态变量，保留上次值）
+ 555   1          float raw_V;                   // 原始水平偏差（未滤波）
+ 556   1          float raw_P;                   // 原始垂直偏差（未滤波）
+ 557   1          //float temp;                    // 临时变量（预留）
+ 558   1      
+ 559   1          // ===== 2. ADC采集4路电感原始值 =====
+ 560   1          ADC_GetValue(8, diangan[0]);     // P00 - 左垂直电感（最左侧）
+ 561   1          ADC_GetValue(9, diangan[1]);     // P01 - 左水平电感（左内侧）
+ 562   1          ADC_GetValue(10, diangan[2]);    // P02 - 右水平电感（右内侧）
+ 563   1          ADC_GetValue(11, diangan[3]);    // P03 - 右垂直电感（最右侧）
+ 564   1      
+ 565   1          // ===== 3. 归一化（映射到0~100） =====
+ 566   1          // 公式：(原始值 - 最小值) / (最大值 - 最小值) × 100
+ 567   1          // 最小值=100（无信号时的ADC值），最大值=1800（检测到黑线时的ADC值）
+ 568   1          leftV  = (float)(diangan[0] - 100.0) / (1800.0 - 100.0) * 100.0;
+ 569   1          leftP  = (float)(diangan[1] - 100.0) / (1800.0 - 100.0) * 100.0;
+ 570   1          rightP = (float)(diangan[2] - 100.0) / (1800.0 - 100.0) * 100.0;
+ 571   1          rightV = (float)(diangan[3] - 100.0) / (1800.0 - 100.0) * 100.0;
+ 572   1      
+ 573   1          // 限幅到0~100：防止归一化后超出范围
+ 574   1          leftV  = (leftV  < 0) ? 0 : ((leftV  > 100) ? 100 : leftV);
+ 575   1          leftP  = (leftP  < 0) ? 0 : ((leftP  > 100) ? 100 : leftP);
+ 576   1          rightP = (rightP < 0) ? 0 : ((rightP > 100) ? 100 : rightP);
+ 577   1          rightV = (rightV < 0) ? 0 : ((rightV > 100) ? 100 : rightV);
+ 578   1      
+ 579   1          // ===== 4. 水平偏差计算（用于舵机转向控制） =====
+ 580   1          // 4.1 差比和算法：偏差 = (左-右)/(左+右) × 100
+ 581   1          // 优点：对传感器灵敏度差异不敏感，归一化后范围约-100~+100
+ 582   1          if ((leftV + rightV) > 0) {
+ 583   2              raw_V = (float)(leftV - rightV) * 100.0f / (float)(leftV + rightV);
+ 584   2          } else {
+ 585   2              raw_V = 0;  // 防止除零（两个传感器都无信号）
+ 586   2          }
+ 587   1      
+ 588   1          // 4.2 一阶低通滤波：平滑信号，减少噪声
+ 589   1          // 公式：新值 = 系数×当前值 + (1-系数)×上次值
+ 590   1          // FILTER_COEFF=0.6：60%当前值 + 40%上次值
+ 591   1          filtered_V = FILTER_COEFF * raw_V + (1.0f - FILTER_COEFF) * filtered_V;
+ 592   1          TempAngle_V = (short)filtered_V;  // 转换为整数
+ 593   1      
+ 594   1          // 4.3 死区处理：小幅偏差强制归零，消除抖动
+ 595   1          // DEAD_ZONE=8：偏差在-8~+8之间时视为无偏差
+ 596   1          if (TempAngle_V > -DEAD_ZONE && TempAngle_V < DEAD_ZONE) {
+ 597   2              TempAngle_V = 0;
+ 598   2              filtered_V = 0;   // 同步清零滤波记忆，防止累积误差
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 11  
+
+ 599   2          }
+ 600   1      
+ 601   1          // 4.4 微分计算（用于PID的D项）
+ 602   1          Error_V = TempAngle_V - Last_TempAngle_V;  // 偏差变化率
+ 603   1          Last_TempAngle_V = TempAngle_V;            // 记忆本次偏差
+ 604   1      
+ 605   1          // ===== 5. 垂直偏差计算（用于圆环识别） =====
+ 606   1          // 处理逻辑与水平偏差相同
+ 607   1          if ((leftP + rightP) > 0) {
+ 608   2              raw_P = (float)(leftP - rightP) * 100.0f / (float)(leftP + rightP);
+ 609   2          } else {
+ 610   2              raw_P = 0;
+ 611   2          }
+ 612   1      
+ 613   1          filtered_P = FILTER_COEFF * raw_P + (1.0f - FILTER_COEFF) * filtered_P;
+ 614   1          TempAngle_P = (short)filtered_P;
+ 615   1      
+ 616   1          if (TempAngle_P > -DEAD_ZONE && TempAngle_P < DEAD_ZONE) {
+ 617   2              TempAngle_P = 0;
+ 618   2              filtered_P = 0;
+ 619   2          }
+ 620   1      
+ 621   1          Error_P = TempAngle_P - Last_TempAngle_P;
+ 622   1          Last_TempAngle_P = TempAngle_P;
+ 623   1      }
+ 624          
+ 625          /**
+ 626           * @brief 电机控制函数（BTN7971半桥驱动）
+ 627           * @param duty1 左电机占空比（正值前进，负值后退）
+ 628           * @param duty2 右电机占空比（正值前进，负值后退）
+ 629           * @note BTN7971是半桥驱动芯片，每个电机需要两个PWM通道：
+ 630           *       左电机：P10(正转) + P22(反转)
+ 631           *       右电机：P24(正转) + P26(反转)
+ 632           */
+ 633          void MotorCtrl (int16_t duty1, int16_t duty2)
+ 634          {
+ 635   1          // 电机输出限幅（已注释，可根据需要启用）
+ 636   1          // if(duty1 > 2000) duty1 = 2000;
+ 637   1          // else if(duty1 < -2000) duty1 = -2000;
+ 638   1          // if(duty2 > 2000) duty2 = 2000;
+ 639   1          // else if(duty2 < -2000) duty2 = -2000;
+ 640   1          
+ 641   1          // ========== 左电机控制 ==========
+ 642   1          if(duty1 >= 0)  // 正转（前进）
+ 643   1          {
+ 644   2              PWM_SetDuty(0, 0, duty1);     // P10 - 左电机正转通道
+ 645   2              PWM_SetDuty(1, 1, 0);         // P22 - 左电机反转通道关闭
+ 646   2          }
+ 647   1          else  // 反转（后退）
+ 648   1          {
+ 649   2              PWM_SetDuty(0, 0, 0);         // P10 - 左电机正转通道关闭
+ 650   2              PWM_SetDuty(1, 1, 0-duty1);   // P22 - 左电机反转通道（取绝对值）
+ 651   2          }
+ 652   1          
+ 653   1          // ========== 右电机控制 ==========
+ 654   1          if(duty2 >= 0)  // 正转（前进）
+ 655   1          {
+ 656   2              PWM_SetDuty(1, 2, duty2);     // P24 - 右电机正转通道
+ 657   2              PWM_SetDuty(1, 3, 0);         // P26 - 右电机反转通道关闭
+ 658   2          }
+ 659   1          else  // 反转（后退）
+ 660   1          {
+C51 COMPILER V9.60.0.0   MAIN                                                              07/25/2026 09:46:28 PAGE 12  
+
+ 661   2              PWM_SetDuty(1, 2, 0);         // P24 - 右电机正转通道关闭
+ 662   2              PWM_SetDuty(1, 3, 0-duty2);   // P26 - 右电机反转通道（取绝对值）
+ 663   2        }
+ 664   1      }
+ 665          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   4861    ----
+   CONSTANT SIZE    =    189    ----
+   XDATA SIZE       =    127      87
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

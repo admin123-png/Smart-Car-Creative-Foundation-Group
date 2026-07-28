@@ -1,0 +1,146 @@
+C51 COMPILER V9.60.0.0   TEST_EEPROM                                                       07/25/2026 10:04:04 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_EEPROM
+OBJECT MODULE PLACED IN .\Objects\test_eeprom.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_eeprom.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H
+                    -;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_
+                    -eeprom.lst) TABS(2) OBJECT(.\Objects\test_eeprom.obj)
+
+line level    source
+
+   1          #include "stdio.h"
+   2          #include "test_eeprom.h"
+   3          #include "yl_uart.h"
+   4          #include "yl_eeprom.h"
+   5          
+   6          
+   7          /**
+   8            * @brief    测试内部EEPROM  
+   9            *
+  10            * @param    无
+  11            *
+  12            * @return   无
+  13            *
+  14            * @note     注意  芯片内部EEPROM大小 由ISP下载软件设置 从地址0x0000开始  
+  15            *
+  16            * @example  
+  17            *
+  18          */
+  19          void Test_EEPROM()
+  20          {
+  21   1        uint8_t xdata i = 0;
+  22   1        
+  23   1        /* 存放 eeprom 读取到的值 */
+  24   1        uint8_t pdata u8rData[8];
+  25   1        uint32_t pdata u32rData[8];
+  26   1        float pdata frData[8];
+  27   1        
+  28   1        /* 存放 eeprom 将要写入的值 */
+  29   1        uint8_t xdata u8wData[8];
+  30   1        uint32_t xdata u32wData[8];
+  31   1        float xdata fwData[8];
+  32   1        
+  33   1        /* 串口初始化 用作打印 */
+  34   1        UART1_InitTimer1P30P31(115200);
+  35   1        
+  36   1        /* 注意 写入之前需要先擦除 */
+  37   1        EEPROM_Erase(0x0000);   //擦出扇区
+  38   1        
+  39   1        /* 读写入值进行赋值 */
+  40   1        for(i = 0; i < 8; i++)
+  41   1        {
+  42   2          u8wData[i]  = 3 * i;
+  43   2          u32wData[i] = 30 * i;
+  44   2          fwData[i]   = 3.5f * i;
+  45   2        }
+  46   1        
+  47   1        /* 写入u8 */
+  48   1        for(i = 0; i < 8; i++)
+  49   1        {
+  50   2          EEPROM_Write(0x0000 + i, u8wData[i]);
+  51   2        }
+  52   1        
+  53   1        
+C51 COMPILER V9.60.0.0   TEST_EEPROM                                                       07/25/2026 10:04:04 PAGE 2   
+
+  54   1        /* 写入u32 */
+  55   1        for(i = 0; i < sizeof(u32wData); i++)
+  56   1        {
+  57   2          EEPROM_Write(0x0040 + i, ((uint8_t *)u32wData)[i]);
+  58   2        }
+  59   1        
+  60   1        /* 写入float */
+  61   1        for(i = 0; i < sizeof(fwData); i++)
+  62   1        {
+  63   2          EEPROM_Write(0x0080 + i, ((uint8_t *)fwData)[i]);
+  64   2        }
+  65   1        
+  66   1        /* 读取u8 */
+  67   1        for(i = 0; i < 8; i++)
+  68   1        {
+  69   2          EEPROM_Read(0x0000 + i, u8rData[i]);
+  70   2        }
+  71   1        
+  72   1        /* 读取u32 */
+  73   1        for(i = 0; i < sizeof(u32wData); i++)
+  74   1        {
+  75   2          EEPROM_Read(0x0040 + i, ((uint8_t *)u32rData)[i]);
+  76   2        }
+  77   1        
+  78   1        /* 读取float */
+  79   1        for(i = 0; i < sizeof(fwData); i++)
+  80   1        {
+  81   2          EEPROM_Read(0x0080 + i, ((uint8_t *)frData)[i]);
+  82   2        }
+  83   1      
+  84   1        /* 比较写入和读取 */
+  85   1        for(i = 0; i < 8; i++)
+  86   1        {
+  87   2          if(u8rData[i] != u8wData[i])
+  88   2          {
+  89   3            printf(" u8 error : %d \r\n", (int)u8rData[i]);
+  90   3            printf(" eeprom 读写错误 \r\n");
+  91   3          }
+  92   2          
+  93   2        }
+  94   1        
+  95   1        /* 比较写入和读取 */
+  96   1        for(i = 0; i < 8; i++)
+  97   1        {
+  98   2          if(u32rData[i] != u32wData[i])
+  99   2          {
+ 100   3            printf(" u32 error : %ld \r\n", u32rData[i]);
+ 101   3            printf(" eeprom 读写错误 \r\n");
+ 102   3          }
+ 103   2        }
+ 104   1        
+ 105   1        /* 比较写入和读取 */
+ 106   1        for(i = 0; i < 8; i++)
+ 107   1        {
+ 108   2          if(frData[i] != fwData[i])
+ 109   2          {
+ 110   3            printf(" float error : %f \r\n", frData[i]);
+ 111   3            printf(" eeprom 读写错误 \r\n");
+ 112   3          }
+ 113   2        }
+ 114   1        
+ 115   1        printf(" eeprom 测试结束 \r\n");
+C51 COMPILER V9.60.0.0   TEST_EEPROM                                                       07/25/2026 10:04:04 PAGE 3   
+
+ 116   1      }
+ 117          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    946    ----
+   CONSTANT SIZE    =     99    ----
+   XDATA SIZE       =   ----      73
+   PDATA SIZE       =   ----      72
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

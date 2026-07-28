@@ -1,0 +1,140 @@
+C51 COMPILER V9.60.0.0   YL_LED                                                            07/25/2026 10:04:02 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE YL_LED
+OBJECT MODULE PLACED IN .\Objects\yl_led.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\peripheral\yl_led.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8
+                    -H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\yl_l
+                    -ed.lst) TABS(2) OBJECT(.\Objects\yl_led.obj)
+
+line level    source
+
+   1          #include "yl_led.h"
+   2          /*!
+   3            * @brief    LED初始化
+   4            *
+   5            * @param    
+   6            *
+   7            * @return   
+   8            *
+   9            * @note     
+  10            *
+  11            * @example  LED_Init();
+  12            *
+  13            */
+  14          void LED_Init(void)
+  15          {
+  16   1        //核心板RGB灯初始化
+  17   1          PIN_InitPushPull(LED_R_PORT, LED_R_PIN);
+  18   1        PIN_InitPushPull(LED_G_PORT, LED_G_PIN);
+  19   1        PIN_InitPushPull(LED_B_PORT, LED_B_PIN);
+  20   1        P(LED_R_PORT, LED_R_PIN) = 1;
+  21   1        P(LED_G_PORT, LED_G_PIN) = 1;
+  22   1        P(LED_B_PORT, LED_B_PIN) = 1;
+  23   1      }
+  24          
+  25          /**
+  26            * @brief    指定颜色的灯亮
+  27            *
+  28            * @param    color  ： 枚举LED_t中的颜色
+  29            *
+  30            * @return   
+  31            *
+  32            * @note     
+  33            *
+  34            * @example  LED_Color(red);   //红灯亮
+  35            *
+  36            * @date     2019/6/4 星期二
+  37            */
+  38          void LED_Color(LED_t color)
+  39          {
+  40   1          switch(color)
+  41   1          {
+  42   2              case white:
+  43   2                  P(LED_R_PORT, LED_R_PIN) = 0;//LED亮; 
+  44   2                  P(LED_G_PORT, LED_G_PIN) = 0;//LED亮; 
+  45   2                  P(LED_B_PORT, LED_B_PIN) = 0;//LED亮; 
+  46   2                  break;
+  47   2              case black:
+  48   2                  P(LED_R_PORT, LED_R_PIN) = 1;//LED灭; 
+  49   2                  P(LED_G_PORT, LED_G_PIN) = 1;//LED灭; 
+  50   2                  P(LED_B_PORT, LED_B_PIN) = 1;//LED灭; 
+  51   2                  break;
+  52   2              case red:
+  53   2                  P(LED_R_PORT, LED_R_PIN) = 0;//LED灭; 
+C51 COMPILER V9.60.0.0   YL_LED                                                            07/25/2026 10:04:02 PAGE 2   
+
+  54   2                  P(LED_G_PORT, LED_G_PIN) = 1;//LED亮; 
+  55   2                  P(LED_B_PORT, LED_B_PIN) = 1;//LED灭; 
+  56   2                  break;
+  57   2              case green:
+  58   2                  P(LED_R_PORT, LED_R_PIN) = 1;//LED亮; 
+  59   2                  P(LED_G_PORT, LED_G_PIN) = 0;//LED灭; 
+  60   2                  P(LED_B_PORT, LED_B_PIN) = 1;//LED灭; 
+  61   2                  break;
+  62   2              case blue:
+  63   2                  P(LED_R_PORT, LED_R_PIN) = 1;//LED灭; 
+  64   2                  P(LED_G_PORT, LED_G_PIN) = 1;//LED灭; 
+  65   2                  P(LED_B_PORT, LED_B_PIN) = 0;//LED亮; 
+  66   2                  break;
+  67   2              case yellow:
+  68   2                  P(LED_R_PORT, LED_R_PIN) = 0;//LED亮; 
+  69   2                  P(LED_G_PORT, LED_G_PIN) = 0;//LED亮; 
+  70   2                  P(LED_B_PORT, LED_B_PIN) = 1;//LED灭; 
+  71   2                  break;
+  72   2              case violet:
+  73   2                  P(LED_R_PORT, LED_R_PIN) = 0;//LED灭; 
+  74   2                  P(LED_G_PORT, LED_G_PIN) = 1;//LED亮; 
+  75   2                  P(LED_B_PORT, LED_B_PIN) = 0;//LED亮; 
+  76   2                  break;
+  77   2              case cyan:
+  78   2                  P(LED_R_PORT, LED_R_PIN) = 1;//LED亮; 
+  79   2                  P(LED_G_PORT, LED_G_PIN) = 0;//LED灭; 
+  80   2                  P(LED_B_PORT, LED_B_PIN) = 0;//LED亮; 
+  81   2                  break;      
+  82   2          }
+  83   1      }
+  84          
+  85          /**
+  86            * @brief    指定颜色闪烁
+  87            *
+  88            * @param    color  ： 枚举LED_t中的颜色
+  89            *
+  90            * @return   
+  91            *
+  92            * @note     
+  93            *
+  94            * @example  LED_ColorReverse(red); //翻转红灯
+  95            *
+  96            * @date     2019/6/4 星期二
+  97            */
+  98          void LED_ColorReverse(LED_t color)
+  99          {
+ 100   1        static uint8_t xdata count = 0;
+ 101   1        if(count++ % 2)
+ 102   1          {
+ 103   2              LED_Color(color);   //亮指定颜色的灯
+ 104   2          }
+ 105   1          else
+ 106   1          {
+ 107   2              LED_Color(black);   //灭
+ 108   2          }
+ 109   1      }
+ 110          
+ 111          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    120    ----
+C51 COMPILER V9.60.0.0   YL_LED                                                            07/25/2026 10:04:02 PAGE 3   
+
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =      1    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

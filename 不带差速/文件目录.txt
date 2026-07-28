@@ -1,0 +1,166 @@
+卷 桌面 的文件夹 PATH 列表
+卷序列号为 4E6A-A4E7
+F:.
+│  clear.bat
+│  irq.c
+│  main.c
+│  main.h
+│  STC8.63239
+│  STC8.Administrator
+│  stc8.h
+│  STC8.uvgui.63239
+│  STC8.uvgui.Administrator
+│  STC8.uvgui.LQ011
+│  STC8.uvopt
+│  STC8.uvproj
+│  文件目录.txt
+│  更新说明.txt
+│  生成文件目录.bat
+│  选择芯片.png
+│  
+├─Listings
+│      ANO_DT.lst
+│      irq.lst
+│      main.lst
+│      STC8.m51
+│      test_9ax.lst
+│      test_adc.lst
+│      test_ano_dt.lst
+│      test_ccd.lst
+│      test_eeprom.lst
+│      test_enc.lst
+│      test_exti.lst
+│      test_icm20602.lst
+│      test_key.lst
+│      test_led.lst
+│      test_mpu6050.lst
+│      test_oled.lst
+│      test_pwm.lst
+│      test_timer.lst
+│      test_uart.lst
+│      yl_9ax.lst
+│      yl_adc.lst
+│      yl_eeprom.lst
+│      yl_enc.lst
+│      yl_gpio.lst
+│      yl_icm20602.lst
+│      yl_key.lst
+│      yl_led.lst
+│      yl_mpu6050.lst
+│      yl_oled.lst
+│      yl_pwm.lst
+│      yl_softiic.lst
+│      yl_spi.lst
+│      yl_timer.lst
+│      yl_uart.lst
+│      
+├─Objects
+│      ANO_DT.obj
+│      irq.obj
+│      main.obj
+│      STC8
+│      STC8.build_log.htm
+│      STC8.hex
+│      STC8.lnp
+│      test_9ax.obj
+│      test_adc.obj
+│      test_ano_dt.obj
+│      test_ccd.obj
+│      test_eeprom.obj
+│      test_enc.obj
+│      test_exti.obj
+│      test_icm20602.obj
+│      test_key.obj
+│      test_led.obj
+│      test_mpu6050.obj
+│      test_oled.obj
+│      test_pwm.obj
+│      test_timer.obj
+│      test_uart.obj
+│      yl_9ax.obj
+│      yl_adc.obj
+│      yl_eeprom.obj
+│      yl_enc.obj
+│      yl_gpio.obj
+│      yl_icm20602.obj
+│      yl_key.obj
+│      yl_led.obj
+│      yl_mpu6050.obj
+│      yl_oled.obj
+│      yl_pwm.obj
+│      yl_softiic.obj
+│      yl_spi.obj
+│      yl_timer.obj
+│      yl_uart.obj
+│      
+└─STC8
+    ├─peripheral
+    │      ANO_DT.c
+    │      ANO_DT.h
+    │      yl_9ax.c
+    │      yl_9ax.h
+    │      yl_icm20602.c
+    │      yl_icm20602.h
+    │      yl_key.c
+    │      yl_key.h
+    │      yl_led.c
+    │      yl_led.h
+    │      yl_mpu6050.c
+    │      yl_mpu6050.h
+    │      yl_oled.c
+    │      yl_oled.h
+    │      
+    ├─test
+    │      test_9ax.c
+    │      test_9ax.h
+    │      test_adc.c
+    │      test_adc.h
+    │      test_ano_dt.c
+    │      test_ano_dt.h
+    │      test_ccd.c
+    │      test_ccd.h
+    │      test_eeprom.c
+    │      test_eeprom.h
+    │      test_enc.c
+    │      test_enc.h
+    │      test_exti.c
+    │      test_exti.h
+    │      test_icm20602.c
+    │      test_icm20602.h
+    │      test_key.c
+    │      test_key.h
+    │      test_led.c
+    │      test_led.h
+    │      test_mpu6050.c
+    │      test_mpu6050.h
+    │      test_oled.c
+    │      test_oled.h
+    │      test_pwm.c
+    │      test_pwm.h
+    │      test_timer.c
+    │      test_timer.h
+    │      test_uart.c
+    │      test_uart.h
+    │      
+    └─yl_stc8
+            yl_adc.c
+            yl_adc.h
+            yl_eeprom.c
+            yl_eeprom.h
+            yl_enc.c
+            yl_enc.h
+            yl_gpio.c
+            yl_gpio.h
+            yl_iic.c
+            yl_iic.h
+            yl_pwm.c
+            yl_pwm.h
+            yl_softiic.c
+            yl_softiic.h
+            yl_spi.c
+            yl_spi.h
+            yl_timer.c
+            yl_timer.h
+            yl_uart.c
+            yl_uart.h
+            

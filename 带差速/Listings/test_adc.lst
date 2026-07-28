@@ -1,0 +1,186 @@
+C51 COMPILER V9.60.0.0   TEST_ADC                                                          07/25/2026 09:46:30 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_ADC
+OBJECT MODULE PLACED IN .\Objects\test_adc.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\test\test_adc.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8H;.\
+                    -STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\test_adc
+                    -.lst) TABS(2) OBJECT(.\Objects\test_adc.obj)
+
+line level    source
+
+   1          #include "test_adc.h"
+   2          #include "yl_adc.h"
+   3          #include "yl_uart.h"
+   4          #include "stdio.h"
+   5          #include "yl_led.h"
+   6          #include "yl_oled.h"
+   7          
+   8          /* 不精确延时 */
+   9          extern void delayms(uint32_t ms);
+  10          
+  11          /* STC8A 母板ADC测试函数 */
+  12          #if (STC8A == 1)
+              
+              /**
+                * @brief    测试ADC  
+                *
+                * @param    无
+                *
+                * @return   无
+                *
+                * @note     ADC管脚悬空不为0 
+                *
+                * @example  
+                *
+              */
+              void Test_ADC()
+              {
+                uint8_t xdata txt[32];
+                int xdata adcValue = 0;
+                UART1_InitTimer1P30P31(115200);
+                LED_Init();
+                OLED_Init();
+              
+                ADC_Init(8);
+                ADC_Init(9);
+                ADC_Init(10);
+                ADC_Init(11);
+                ADC_Init(0);
+                ADC_Init(1);
+                ADC_Init(13);
+                
+                while(1)
+                {
+                  LED_ColorReverse(green);
+                  
+                  ADC_GetValue(8, adcValue);             //获取ADC值, 注意对应ADC通道
+                  sprintf(txt, "P00: %04d", adcValue);    
+                  OLED_P6x8Str(0, 0, txt);                //OLED显示
+                  printf("P00: %d \r\n", adcValue);       //串口打印
+                  
+                  
+                  ADC_GetValue(9, adcValue);            
+                  sprintf(txt, "P01: %04d", adcValue);
+C51 COMPILER V9.60.0.0   TEST_ADC                                                          07/25/2026 09:46:30 PAGE 2   
+
+                  OLED_P6x8Str(0, 1, txt);
+                  printf("P01: %d \r\n", adcValue);
+                  
+                  
+                  ADC_GetValue(10, adcValue);
+                  sprintf(txt, "P02: %04d", adcValue);
+                  OLED_P6x8Str(0, 2, txt);
+                  printf("P02: %d \r\n", adcValue);
+                  
+                  
+                  ADC_GetValue(11, adcValue);
+                  sprintf(txt, "P03: %04d", adcValue);
+                  OLED_P6x8Str(0, 3, txt);
+                  printf("P03: %d \r\n", adcValue);
+                  
+                  
+                  ADC_GetValue(0, adcValue);
+                  sprintf(txt, "P10: %04d", adcValue);
+                  OLED_P6x8Str(0, 4, txt);
+                  printf("P10: %d \r\n", adcValue);
+                  
+                  
+                  ADC_GetValue(1, adcValue);             //获取ADC值, 注意对应ADC通道
+                  sprintf(txt, "P11: %04d", adcValue);   
+                  OLED_P6x8Str(0, 5, txt);                //OLED显示
+                  printf("P11: %d \r\n", adcValue);       //串口打印
+                  
+                  
+                  ADC_GetValue(13, adcValue);             //获取ADC值, 注意对应ADC通道
+                  sprintf(txt, "P05: %04d", adcValue);   
+                  OLED_P6x8Str(0, 6, txt);                //OLED显示
+                  printf("P05: %d \r\n", adcValue);       //串口打印
+                  
+              
+                  
+                  
+                  delayms(500);                           //防止打印太快
+                }
+                
+              }
+              
+              
+              #else
+  97          
+  98          
+  99          /**
+ 100            * @brief    测试ADC  
+ 101            *
+ 102            * @param    无
+ 103            *
+ 104            * @return   无
+ 105            *
+ 106            * @note     ADC管脚悬空不为0 
+ 107            *
+ 108            * @example  
+ 109            *
+ 110          */
+ 111          void Test_ADC()
+ 112          {
+ 113   1        uint8_t xdata txt[32];
+ 114   1        int xdata adcValue = 0;
+ 115   1        UART1_InitTimer1P30P31(115200);
+C51 COMPILER V9.60.0.0   TEST_ADC                                                          07/25/2026 09:46:30 PAGE 3   
+
+ 116   1        LED_Init();
+ 117   1        OLED_Init();
+ 118   1      
+ 119   1        ADC1_Init();
+ 120   1        ADC3_Init();
+ 121   1        ADC8_Init() ;
+ 122   1        ADC9_Init() ;
+ 123   1        ADC10_Init();
+ 124   1        ADC11_Init();
+ 125   1        
+ 126   1        while(1)
+ 127   1        {
+ 128   2        //  LED_ColorReverse(green);  
+ 129   2          ADC_GetValue(8, adcValue);
+ 130   2          sprintf(txt, "P00: %4d", adcValue);
+ 131   2          OLED_P6x8Str(0, 2, txt);
+ 132   2          printf("P00: %d \r\n", adcValue);
+ 133   2          
+ 134   2          
+ 135   2          ADC_GetValue(9, adcValue);
+ 136   2          sprintf(txt, "P01: %4d", adcValue);
+ 137   2          OLED_P6x8Str(0, 3, txt);
+ 138   2          printf("P01: %d \r\n", adcValue);
+ 139   2          
+ 140   2          
+ 141   2          ADC_GetValue(10, adcValue);
+ 142   2          sprintf(txt, "P02: %4d", adcValue);
+ 143   2          OLED_P6x8Str(0, 4, txt);
+ 144   2          printf("P02: %d \r\n", adcValue);
+ 145   2          
+ 146   2          
+ 147   2          ADC_GetValue(11, adcValue);
+ 148   2          sprintf(txt, "P03: %4d", adcValue);
+ 149   2          OLED_P6x8Str(0, 5, txt);
+ 150   2          printf("P03: %d \r\n", adcValue);
+ 151   2          
+ 152   2          delayms(50);                           //防止打印太快
+ 153   2        }
+ 154   1        
+ 155   1      }
+ 156          
+ 157          #endif
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    604    ----
+   CONSTANT SIZE    =     80    ----
+   XDATA SIZE       =   ----      34
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

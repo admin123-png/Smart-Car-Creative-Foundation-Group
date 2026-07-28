@@ -1,0 +1,125 @@
+C51 COMPILER V9.60.0.0   ANO_DT                                                            07/25/2026 10:04:01 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE ANO_DT
+OBJECT MODULE PLACED IN .\Objects\ANO_DT.obj
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.EXE STC8\peripheral\ANO_DT.c LARGE OPTIMIZE(8,SIZE) BROWSE MODP2 INCDIR(..\STC8
+                    -H;.\STC8\yl_stc8;.\STC8\peripheral;.\STC8\test) DEFINE(STC8G=0,STC8H=1,STC8A=0) DEBUG OBJECTEXTEND PRINT(.\Listings\ANO_
+                    -DT.lst) TABS(2) OBJECT(.\Objects\ANO_DT.obj)
+
+line level    source
+
+   1          #include "ANO_DT.h"
+   2          #include "yl_uart.h"
+   3          
+   4          
+   5          
+   6          //使用匿名4.3上位机协议
+   7          /////////////////////////////////////////////////////////////////////////////////////
+   8          //数据拆分宏定义，在发送大于1字节的数据类型时，比如int16、float等，需要把数据拆分成单独字节进行发送
+   9          #define BYTE0(dwTemp)       ( *( (char *)(&dwTemp)    ) )   /*!< uint32_t 数据拆分 byte0  */
+  10          #define BYTE1(dwTemp)       ( *( (char *)(&dwTemp) + 1) )     /*!< uint32_t 数据拆分 byte1  */
+  11          #define BYTE2(dwTemp)       ( *( (char *)(&dwTemp) + 2) )     /*!< uint32_t 数据拆分 byte2  */
+  12          #define BYTE3(dwTemp)       ( *( (char *)(&dwTemp) + 3) )     /*!< uint32_t 数据拆分 byte3  */
+  13          
+  14          
+  15          /*!
+  16            * @brief    Send_Data函数是协议中所有发送数据功能使用到的发送函数
+  17            *
+  18            * @param    dataToSend   :   要发送的数据首地址
+  19            * @param    length       :   要发送的数据长度
+  20            *
+  21            * @return   无
+  22            *
+  23            * @note     移植时，用户应根据自身应用的情况，根据使用的通信方式，实现此函数
+  24            *
+  25            * @see      内部调用 
+  26            *
+  27            */
+  28          void ANO_DT_Send_Data(uint8_t *dataToSend , uint16_t length)
+  29          {
+  30   1      
+  31   1          /**使用串口正常发送数据，大概需要1.5ms*/
+  32   1        UART1_PutBuff(dataToSend, length);     //可以修改不同的串口发送数据 
+  33   1         
+  34   1      }
+  35          /**  发送数据缓存 */
+  36          uint8_t xdata data_to_send[50]; 
+  37          
+  38          
+  39          
+  40          
+  41          /*!
+  42            * @brief    向上位机发送发送8个int16_t数据
+  43            *
+  44            * @param    data1 - data8  ： 发送给上位机显示波形
+  45            *
+  46            * @return   无
+  47            *
+  48            * @note     无
+  49            *
+  50            * @see      ANO_DT_send_int16(1, 2, 3, 0, 0, 0, 0, 0);
+  51            *
+  52            */
+  53          void ANO_DT_send_int16(int16_t data1, int16_t data2, int16_t data3, int16_t data4, int16_t data5, int16_t 
+C51 COMPILER V9.60.0.0   ANO_DT                                                            07/25/2026 10:04:01 PAGE 2   
+
+             -data6, int16_t data7, int16_t data8 )
+  54          {
+  55   1          uint8_t xdata _cnt=0;
+  56   1        uint8_t xdata sum = 0, i = 0;
+  57   1          data_to_send[_cnt++] = 0xAA;      //匿名协议帧头  0xAAAA
+  58   1        data_to_send[_cnt++] = 0xAA;
+  59   1        data_to_send[_cnt++] = 0xF1;      //使用用户协议帧0xF1  
+  60   1          data_to_send[_cnt++] = 16;        //8个int16_t 长度 16个字节
+  61   1          
+  62   1        data_to_send[_cnt++]=BYTE1(data1);
+  63   1        data_to_send[_cnt++]=BYTE0(data1);
+  64   1      
+  65   1        data_to_send[_cnt++]=BYTE1(data2);
+  66   1        data_to_send[_cnt++]=BYTE0(data2);
+  67   1      
+  68   1        data_to_send[_cnt++]=BYTE1(data3);
+  69   1        data_to_send[_cnt++]=BYTE0(data3);
+  70   1          
+  71   1          data_to_send[_cnt++]=BYTE1(data4);
+  72   1        data_to_send[_cnt++]=BYTE0(data4);
+  73   1      
+  74   1        data_to_send[_cnt++]=BYTE1(data5);
+  75   1        data_to_send[_cnt++]=BYTE0(data5);
+  76   1      
+  77   1        data_to_send[_cnt++]=BYTE1(data6);
+  78   1        data_to_send[_cnt++]=BYTE0(data6);
+  79   1          
+  80   1          data_to_send[_cnt++]=BYTE1(data7);
+  81   1        data_to_send[_cnt++]=BYTE0(data7);
+  82   1      
+  83   1        data_to_send[_cnt++]=BYTE1(data8);
+  84   1        data_to_send[_cnt++]=BYTE0(data8);
+  85   1          
+  86   1          sum = 0;
+  87   1        for(i=0;i<_cnt;i++)
+  88   1          sum += data_to_send[i];
+  89   1        data_to_send[_cnt++]=sum;
+  90   1        
+  91   1        ANO_DT_Send_Data(data_to_send, _cnt);
+  92   1      }
+  93          
+  94          
+  95          
+  96          
+  97          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    439    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     50      16
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
